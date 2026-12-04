@@ -58,10 +58,10 @@
     .seat-sofa {
       width: 30px; height: 28px; border-radius: 6px;
     }
-    /* Centered 3D Screen Panel matching reference image */
+    /* Full center-section width 3D Screen Panel (13 columns = 386px) */
     .cinema-screen-box {
-      width: 356px;
-      max-width: 100%;
+      width: 386px;
+      min-width: 386px;
       height: 44px;
       margin: 0 auto;
       background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 70%, #93c5fd 100%);
@@ -107,7 +107,6 @@
         </nav>
       </div>
 
-      <!-- Right User / Google Sign-In & Geo Status -->
       <div class="flex items-center gap-2 shrink-0">
         <span id="geoBadge" class="hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
           Checking GPS...
@@ -197,9 +196,8 @@
         <div class="overflow-x-auto py-4 px-2">
           <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
 
-         <!-- Centered Screen aligned under seats 6 to 17 -->
-          <div class="mt-12 mb-2 flex items-center justify-center gap-2">
-            <!-- Left row label + left 5 seats + aisle gap -->
+          <!-- Centered Screen aligned directly under the center block (both theatres) -->
+          <div class="w-max min-w-full mt-12 mb-2 flex items-center justify-center gap-2">
             <span class="w-7 shrink-0"></span>
             <div class="flex items-center gap-1">
               <span class="seat-spacer"></span>
@@ -210,13 +208,11 @@
             </div>
             <span class="w-5 inline-block shrink-0"></span>
 
-            <!-- Center 12 seats span (6 to 17) -->
-            <div class="w-[356px] shrink-0 text-center">
+            <div class="w-[386px] shrink-0 text-center">
               <div class="cinema-screen-box"></div>
               <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
             </div>
 
-            <!-- Aisle gap + right 6 seats + right row label -->
             <span class="w-5 inline-block shrink-0"></span>
             <div class="flex items-center gap-1">
               <span class="seat-spacer"></span>
@@ -227,9 +223,6 @@
               <span class="seat-spacer"></span>
             </div>
             <span class="w-7 ml-1 shrink-0"></span>
-          </div>
-              <span class="w-7 ml-1 shrink-0"></span>
-            </div>
           </div>
         </div>
 
@@ -348,7 +341,7 @@
     </div>
   </div>
 
-  <!-- UPI PAYMENT MODAL (Includes Email for Ticket Delivery) -->
+  <!-- UPI PAYMENT MODAL -->
   <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
@@ -575,13 +568,24 @@
             price: 120,
             isSofa: false,
             alignLeft: false,
-            rows: ["A","AB","AC","AD","AE","AF","AG","AH","AJ","AK","AL"].map(r => ({
-              label: r,
-              left: range(1, 5),
-              center: range(6, 16),
-              stepsGap: true,
-              right: range(17, 25)
-            }))
+            rows: ["A","AB","AC","AD","AE","AF","AG","AH","AJ","AK","AL"].map(r => {
+              // Row A has 1 to 29 continuously with no middle gaps
+              if (r === "A") {
+                return {
+                  label: "A",
+                  left: [],
+                  center: range(1, 29),
+                  right: []
+                };
+              }
+              return {
+                label: r,
+                left: range(1, 5),
+                center: range(6, 16),
+                stepsGap: true,
+                right: range(17, 25)
+              };
+            })
           }
         ]
       }
@@ -602,13 +606,11 @@
     let lockedRowsSet = new Set();
     let unsubscribeShow = null;
 
-    // Google Sign-In
     function signInWithGoogle() {
       const provider = new firebase.auth.GoogleAuthProvider();
       auth.signInWithPopup(provider).then((res) => {
         applySignedInUser(res.user);
       }).catch((err) => {
-        // Fallback when Google Auth provider is not yet enabled in Firebase Console
         const manualEmail = prompt("Enter your Google / Gmail address to link tickets:", currentUser?.email || "");
         if (manualEmail && manualEmail.includes("@")) {
           applySignedInUser({
@@ -1206,7 +1208,6 @@
 
         await db.collection('bookings').doc(ticketId).set(bookingRecord);
 
-        // Optional: queued email doc for Firebase 'Trigger Email from Firestore' extension
         await db.collection('mail').add({
           to: custEmail,
           message: {
