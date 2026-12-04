@@ -1052,7 +1052,7 @@
 
           if (row.left.length > 0 && row.center.length > 0) {
             const aisle1 = document.createElement('span');
-            aisle1.className = "w-5 inline-block shrink-0";
+            aisle1.className = "w-14 inline-block shrink-0";
             rowDiv.appendChild(aisle1);
           }
 
@@ -1060,16 +1060,11 @@
             rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
           }
 
-          if (row.stepsGap) {
-            const stepsGap = document.createElement('span');
-            stepsGap.className = "w-5 inline-block shrink-0";
-            rowDiv.appendChild(stepsGap);
-          } else if (row.center.length > 0 && row.right.length > 0) {
+          if (row.stepsGap || (row.center.length > 0 && row.right.length > 0)) {
             const aisle2 = document.createElement('span');
-            aisle2.className = "w-5 inline-block shrink-0";
+            aisle2.className = "w-14 inline-block shrink-0";
             rowDiv.appendChild(aisle2);
           }
-
           if (row.right.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
           }
