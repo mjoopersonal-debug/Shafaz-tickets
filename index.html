@@ -505,17 +505,17 @@
               if (r === "B" || r === "G") {
                 return {
                   label: r,
-                  left: [1, 2, 3, 4, null],
+                  left: [1, 2, 3, 4],
                   center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-                  right: [17, 18, 19, 20, 21, null]
+                  right: [17, 18, 19, 20, 21]
                 };
               }
               if (r === "H") {
                 return {
                   label: r,
-                  left: [1, 2, 3, null, null],
+                  left: [1, 2, 3],
                   center: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-                  right: [16, 17, 18, 19, null, null]
+                  right: [16, 17, 18, 19]
                 };
               }
               return {
@@ -1037,7 +1037,8 @@
 
         sec.rows.forEach(row => {
           const rowDiv = document.createElement('div');
-          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-center'} gap-2 my-1`;
+          const extraWalkwayGap = (activeShow.screen === 'grand_4k' && row.label === 'H') ? ' mb-6' : '';
+          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-center'} gap-2 my-1${extraWalkwayGap}`;
 
           const spacerClass = sec.isSofa ? 'seat-sofa-spacer' : 'seat-spacer';
           const isRowLocked = lockedRowsSet.has(row.label);
