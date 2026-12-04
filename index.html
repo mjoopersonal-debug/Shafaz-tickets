@@ -58,13 +58,25 @@
     .seat-sofa {
       width: 30px; height: 28px; border-radius: 6px;
     }
-    .screen-curve {
-      width: 75%;
-      height: 22px;
+    /* Centered 3D Screen Panel matching reference image */
+    .cinema-screen-box {
+      width: 390px;
+      max-width: 100%;
+      height: 44px;
       margin: 0 auto;
-      background: linear-gradient(to bottom, #cbd5e1 0%, #e2e8f0 50%, transparent 100%);
-      clip-path: polygon(3% 0%, 97% 0%, 100% 100%, 0% 100%);
-      border-top: 3px solid #64748b;
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 70%, #93c5fd 100%);
+      border: 1.5px solid #94a3b8;
+      border-radius: 4px;
+      position: relative;
+      box-shadow: 0 8px 0 -3px #cbd5e1, 0 11px 0 -4px #94a3b8, 0 14px 20px rgba(15, 23, 42, 0.08);
+    }
+    .cinema-screen-box::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 2px;
+      pointer-events: none;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
@@ -73,14 +85,14 @@
 
   <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto flex items-center justify-between pr-3 sm:pr-6">
-      <div class="flex items-center gap-3 sm:gap-6">
-        <div onclick="switchMainTab('movies')" class="brand-ribbon text-white pl-4 sm:pl-6 pr-8 py-2.5 cursor-pointer select-none">
+    <div class="max-w-6xl mx-auto flex items-center justify-between pr-3 sm:pr-6 gap-2">
+      <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+        <div onclick="switchMainTab('movies')" class="brand-ribbon text-white pl-4 sm:pl-6 pr-8 py-2.5 cursor-pointer select-none shrink-0">
           <div class="text-base sm:text-xl font-black tracking-wider leading-none">SHAFAZ</div>
           <div class="text-[10px] sm:text-xs font-bold tracking-[0.22em] text-rose-200 mt-0.5">GRAND</div>
         </div>
 
-        <nav class="flex items-center gap-4 sm:gap-6 text-sm font-semibold">
+        <nav class="flex items-center gap-3 sm:gap-6 text-sm font-semibold shrink-0">
           <button id="navMoviesBtn" onclick="switchMainTab('movies')"
             class="flex items-center gap-1.5 py-3 border-b-2 border-[#580c1f] text-[#580c1f]">
             <span>🎬</span>
@@ -95,12 +107,20 @@
         </nav>
       </div>
 
-      <div class="flex items-center gap-2">
-        <span id="geoBadge" class="hidden sm:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+      <!-- Right User / Google Sign-In & Geo Status -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="geoBadge" class="hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
           Checking GPS...
         </span>
-        <div class="w-8 h-8 rounded-full bg-[#580c1f] text-white flex items-center justify-center text-xs font-bold">
-          S
+
+        <button id="googleSignInBtn" onclick="signInWithGoogle()"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
+          <span class="font-black text-blue-600">G</span>
+          <span id="googleBtnText">Sign in with Google</span>
+        </button>
+
+        <div id="userAvatarBadge" class="hidden w-8 h-8 rounded-full bg-[#580c1f] text-white items-center justify-center text-xs font-bold" title="">
+          U
         </div>
       </div>
     </div>
@@ -173,14 +193,22 @@
           </div>
         </div>
 
-        <!-- Seat Map Scrollable Area (No corner cut-off) -->
+        <!-- Seat Map Scrollable Area -->
         <div class="overflow-x-auto py-4 px-2">
           <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
 
-          <!-- SCREEN at bottom after last row (10m visual gap) -->
-          <div class="mt-12 mb-2 text-center w-full">
-            <div class="screen-curve"></div>
-            <p class="text-[11px] font-extrabold tracking-[0.28em] text-slate-500 uppercase mt-1.5">SCREEN</p>
+          <!-- Centered Screen aligned to Center Section width (both theatres) -->
+          <div class="mt-12 mb-2 w-full flex justify-center">
+            <div class="flex items-center gap-2">
+              <span class="w-7 shrink-0"></span>
+              <div id="screenAlignmentWrapper" class="flex justify-center">
+                <div class="text-center">
+                  <div class="cinema-screen-box"></div>
+                  <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
+                </div>
+              </div>
+              <span class="w-7 ml-1 shrink-0"></span>
+            </div>
           </div>
         </div>
 
@@ -242,7 +270,7 @@
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">My Bookings</h2>
-          <p class="text-xs text-slate-500">Tickets booked on this device</p>
+          <p id="bookingsUserSub" class="text-xs text-slate-500">Tickets booked on this device</p>
         </div>
         <button onclick="switchMainTab('movies')" class="px-3.5 py-2 rounded-xl bg-[#580c1f] text-white text-xs font-bold">
           + Book More
@@ -299,25 +327,30 @@
     </div>
   </div>
 
-  <!-- UPI PAYMENT MODAL -->
+  <!-- UPI PAYMENT MODAL (Includes Email for Ticket Delivery) -->
   <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <h3 class="text-base font-extrabold text-slate-900">Complete UPI Payment</h3>
         <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
       </div>
 
-      <div class="bg-slate-50 rounded-xl p-3.5 text-center border border-slate-200 mb-3">
+      <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-200 mb-3">
         <p class="text-xs text-slate-500">Amount Payable</p>
-        <p id="modalAmount" class="text-2xl font-black text-[#580c1f] my-1">₹0</p>
-        <div id="upiQrBox" class="bg-white p-2.5 rounded-xl inline-block my-2 border border-slate-200"></div>
+        <p id="modalAmount" class="text-2xl font-black text-[#580c1f] my-0.5">₹0</p>
+        <div id="upiQrBox" class="bg-white p-2 rounded-xl inline-block my-1.5 border border-slate-200"></div>
         <p id="upiIdText" class="text-xs text-slate-700 font-mono font-semibold">shafaztheatre@upi</p>
-        <a id="upiDeepLink" href="#" class="mt-2 inline-block w-full py-2 bg-rose-50 border border-rose-200 text-[#580c1f] rounded-lg text-xs font-bold">
+        <a id="upiDeepLink" href="#" class="mt-2 inline-block w-full py-1.5 bg-rose-50 border border-rose-200 text-[#580c1f] rounded-lg text-xs font-bold">
           Open GPay / PhonePe / Paytm
         </a>
       </div>
 
       <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email for Ticket Delivery *</label>
+          <input id="custEmail" type="email" placeholder="name@gmail.com"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-[#580c1f]" />
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name / Phone (Optional)</label>
           <input id="custName" type="text" placeholder="e.g. Rahul - 98470XXXXX"
@@ -329,7 +362,7 @@
             class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-[#580c1f]" />
         </div>
         <button id="confirmPayBtn" onclick="confirmBooking()"
-          class="w-full py-3 bg-[#580c1f] hover:bg-[#3e0715] text-white font-bold rounded-xl text-sm mt-2">
+          class="w-full py-3 bg-[#580c1f] hover:bg-[#3e0715] text-white font-bold rounded-xl text-sm mt-1">
           I Have Paid — Generate Ticket
         </button>
       </div>
@@ -347,11 +380,16 @@
       <div class="p-5 text-center">
         <div id="ticketQrBox" class="inline-block p-2.5 border-2 border-dashed border-slate-300 rounded-xl mb-2"></div>
         <p id="tktId" class="font-mono text-xs font-bold text-slate-500 mb-3">SHZ-000000</p>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-xs space-y-1.5 mb-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-xs space-y-1.5 mb-3">
+          <div class="flex justify-between"><span class="text-slate-500">Email:</span><span id="tktEmail" class="font-semibold text-slate-800 truncate max-w-[190px]"></span></div>
           <div class="flex justify-between"><span class="text-slate-500">Seats:</span><span id="tktSeats" class="font-bold text-slate-900"></span></div>
           <div class="flex justify-between"><span class="text-slate-500">Paid Amount:</span><span id="tktAmount" class="font-bold text-[#580c1f]"></span></div>
           <div class="flex justify-between"><span class="text-slate-500">UPI Ref:</span><span id="tktUtr" class="font-mono font-semibold"></span></div>
         </div>
+        <button id="emailTicketBtn" onclick="sendTicketViaMailApp()"
+          class="w-full py-2 mb-2 bg-rose-50 hover:bg-rose-100 text-[#580c1f] border border-rose-200 rounded-xl text-xs font-bold">
+          ✉️ Send Ticket to Email
+        </button>
         <button onclick="closeTicketModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold">
           Done
         </button>
@@ -362,6 +400,7 @@
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -375,12 +414,15 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
+    const auth = firebase.auth();
 
     let THEATRE_LAT = 10.1483631;
     let THEATRE_LNG = 76.2353690;
     let MAX_DISTANCE_METERS = 100;
     let GEO_LOCK_ENABLED = false;
     let THEATRE_UPI_ID = "shafaztheatre@upi";
+    let currentUser = null;
+    let lastGeneratedTicket = null;
 
     const DATES = [
       { key: "2026-12-04", label: "Today, 04 Dec", day: "FRI", num: "04", mon: "DEC" },
@@ -440,7 +482,6 @@
 
     const range = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
-    // Fixed column slots ensure 1 is always under 1, 2 under 2, 3 under 3, etc.
     const LAYOUTS = {
       grand_4k: {
         name: "Shafaz Grand 4K",
@@ -464,12 +505,20 @@
             isSofa: false,
             alignLeft: false,
             rows: ["A","B","C","D","E","F","G","H","J","K","L","M","N","P"].map(r => {
-              if (r === "B" || r === "G" || r === "H") {
+              if (r === "B" || r === "G") {
                 return {
                   label: r,
                   left: [1, 2, 3, 4, null],
                   center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, null],
                   right: [17, 18, 19, 20, 21, null]
+                };
+              }
+              if (r === "H") {
+                return {
+                  label: r,
+                  left: [1, 2, 3, null, null],
+                  center: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, null],
+                  right: [16, 17, 18, 19, null, null]
                 };
               }
               return {
@@ -490,7 +539,6 @@
         ],
         sections: [
           {
-            // Box at top-left, rate ₹220, locked by default (1..8 top, 1..7 below = 15 seats)
             title: "₹220 BOX (TOP LEFT • LOCKED)",
             price: 220,
             isSofa: true,
@@ -502,7 +550,6 @@
             ]
           },
           {
-            // Steps between 5-6 and 16-17
             title: "₹120 BROWN SQUARE",
             price: 120,
             isSofa: false,
@@ -534,6 +581,55 @@
     let lockedRowsSet = new Set();
     let unsubscribeShow = null;
 
+    // Google Sign-In
+    function signInWithGoogle() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider).then((res) => {
+        applySignedInUser(res.user);
+      }).catch((err) => {
+        // Fallback when Google Auth provider is not yet enabled in Firebase Console
+        const manualEmail = prompt("Enter your Google / Gmail address to link tickets:", currentUser?.email || "");
+        if (manualEmail && manualEmail.includes("@")) {
+          applySignedInUser({
+            displayName: manualEmail.split("@")[0],
+            email: manualEmail.trim()
+          });
+        } else if (err && err.code !== "auth/popup-closed-by-user") {
+          alert("Enable Google Sign-In in Firebase Console -> Authentication -> Sign-in method.");
+        }
+      });
+    }
+
+    function applySignedInUser(user) {
+      if (!user) return;
+      currentUser = {
+        name: user.displayName || user.email.split("@")[0],
+        email: user.email
+      };
+      localStorage.setItem("shafaz_google_user", JSON.stringify(currentUser));
+      document.getElementById("googleBtnText").textContent = currentUser.name;
+      const avatar = document.getElementById("userAvatarBadge");
+      avatar.textContent = (currentUser.name[0] || "U").toUpperCase();
+      avatar.title = `${currentUser.name} (${currentUser.email})`;
+      avatar.classList.remove("hidden");
+      avatar.classList.add("flex");
+
+      const emailInput = document.getElementById("custEmail");
+      if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
+
+      const nameInput = document.getElementById("custName");
+      if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
+
+      document.getElementById("bookingsUserSub").textContent = `Signed in as ${currentUser.email}`;
+    }
+
+    function restoreSavedGoogleUser() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shafaz_google_user") || "null");
+        if (saved && saved.email) applySignedInUser(saved);
+      } catch (_) {}
+    }
+
     function getShowDocId(dateKey, screenKey, timeStr) {
       return `${dateKey}_${screenKey}_${timeStr.replace(/[:\s]/g, '')}`;
     }
@@ -553,7 +649,7 @@
       const badge = document.getElementById('geoBadge');
       if (!GEO_LOCK_ENABLED) {
         badge.textContent = "Geo-Lock: OFF";
-        badge.className = "hidden sm:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        badge.className = "hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
         return;
       }
       if (!navigator.geolocation) {
@@ -565,7 +661,7 @@
           const dist = Math.round(getDistanceMeters(pos.coords.latitude, pos.coords.longitude, THEATRE_LAT, THEATRE_LNG));
           if (dist <= MAX_DISTANCE_METERS) {
             badge.textContent = `At Theatre (${dist}m)`;
-            badge.className = "hidden sm:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+            badge.className = "hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
             hideBlocker();
           } else {
             badge.textContent = `Out of Range (${dist}m)`;
@@ -862,7 +958,7 @@
       wrap.className = "flex items-center gap-1";
       const prefix = row.seatPrefix || row.label;
 
-      block.forEach((num, idx) => {
+      block.forEach((num) => {
         if (num === null) {
           const sp = document.createElement('span');
           sp.className = spacerClass;
@@ -871,7 +967,7 @@
         }
 
         const seatId = `${prefix}-${num}`;
-        const displayLabel = row.seatPrefix ? `${row.label}${num}` : `${row.label}${num}`;
+        const displayLabel = `${row.label}${num}`;
         const isSeatLocked = lockedSeatsSet.has(seatId) || isRowLocked || Boolean(sec.defaultLocked);
         const isBooked = bookedSeatsSet.has(seatId);
         const isSelected = selectedSeats.some(s => s.id === seatId);
@@ -917,30 +1013,25 @@
           const spacerClass = sec.isSofa ? 'seat-sofa-spacer' : 'seat-spacer';
           const isRowLocked = lockedRowsSet.has(row.label);
 
-          // Left Row Label
           const leftLbl = document.createElement('span');
           leftLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
 
-          // Left block
           if (row.left.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
           }
 
-          // Steps / Aisle gap 1
           if (row.left.length > 0 && row.center.length > 0) {
             const aisle1 = document.createElement('span');
             aisle1.className = "w-5 inline-block shrink-0";
             rowDiv.appendChild(aisle1);
           }
 
-          // Center block
           if (row.center.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
           }
 
-          // Extra Steps / Aisle gap (between 16 and 17 in Shafaz)
           if (row.stepsGap) {
             const stepsGap = document.createElement('span');
             stepsGap.className = "w-5 inline-block shrink-0";
@@ -951,12 +1042,10 @@
             rowDiv.appendChild(aisle2);
           }
 
-          // Right block
           if (row.right.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
           }
 
-          // Right Row Label (for full-width rows)
           if (!sec.alignLeft) {
             const rightLbl = document.createElement('span');
             rightLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0 ml-1";
@@ -1005,12 +1094,16 @@
       document.getElementById('modalAmount').textContent = `₹${total}`;
       document.getElementById('upiIdText').textContent = THEATRE_UPI_ID;
 
+      if (currentUser?.email && !document.getElementById('custEmail').value) {
+        document.getElementById('custEmail').value = currentUser.email;
+      }
+
       const upiUrl = `upi://pay?pa=${encodeURIComponent(THEATRE_UPI_ID)}&pn=${encodeURIComponent("Shafaz Theatre")}&am=${total}&cu=INR`;
       document.getElementById('upiDeepLink').href = upiUrl;
 
       const qrBox = document.getElementById('upiQrBox');
       qrBox.innerHTML = '';
-      new QRCode(qrBox, { text: upiUrl, width: 136, height: 136 });
+      new QRCode(qrBox, { text: upiUrl, width: 132, height: 132 });
 
       document.getElementById('paymentModal').classList.remove('hidden');
     }
@@ -1021,8 +1114,14 @@
 
     async function confirmBooking() {
       if (!activeShow || selectedSeats.length === 0) return;
+      const custEmail = document.getElementById('custEmail').value.trim();
       const utr = document.getElementById('utrInput').value.trim();
-      const custName = document.getElementById('custName').value.trim() || "Walk-in Guest";
+      const custName = document.getElementById('custName').value.trim() || currentUser?.name || "Walk-in Guest";
+
+      if (!custEmail || !custEmail.includes("@")) {
+        alert("Please enter a valid email address to receive your ticket.");
+        return;
+      }
       if (utr.length < 4) {
         alert("Please enter at least the last 4 digits of your UPI Transaction / UTR number.");
         return;
@@ -1078,11 +1177,23 @@
           totalAmount: total,
           utr,
           customerName: custName,
+          customerEmail: custEmail,
+          googleSignedIn: Boolean(currentUser),
           status: "PENDING_VERIFY",
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         };
 
         await db.collection('bookings').doc(ticketId).set(bookingRecord);
+
+        // Optional: queued email doc for Firebase 'Trigger Email from Firestore' extension
+        await db.collection('mail').add({
+          to: custEmail,
+          message: {
+            subject: `Your M-Ticket (${ticketId}) — ${bookingRecord.screen}`,
+            text: `Ticket ID: ${ticketId}\nMovie: ${bookingRecord.movieName}\nDate & Time: ${bookingRecord.showDate} | ${bookingRecord.showTime}\nScreen: ${bookingRecord.screen}\nSeats: ${seatLabels.join(', ')}\nAmount: ₹${total}\nUTR: ${utr}`
+          }
+        }).catch(() => {});
+
         saveLocalBooking(bookingRecord);
 
         closePaymentModal();
@@ -1108,7 +1219,8 @@
         showTime: rec.showTime,
         seats: rec.seats,
         totalAmount: rec.totalAmount,
-        utr: rec.utr
+        utr: rec.utr,
+        customerEmail: rec.customerEmail || ""
       });
       localStorage.setItem('shafaz_my_bookings', JSON.stringify(list.slice(0, 25)));
     }
@@ -1129,6 +1241,7 @@
             <div class="text-xs font-mono font-bold text-[#580c1f]">${item.ticketId} • ${item.screen}</div>
             <div class="text-sm font-extrabold text-slate-900 mt-0.5">${item.movieName}</div>
             <div class="text-xs text-slate-600 mt-0.5">${item.showDate} • ${item.showTime} • Seats: <b>${item.seats.join(', ')}</b></div>
+            ${item.customerEmail ? `<div class="text-[11px] text-slate-500 mt-0.5">✉️ ${item.customerEmail}</div>` : ""}
           </div>
           <div class="text-right">
             <div class="text-base font-black text-slate-900">₹${item.totalAmount}</div>
@@ -1142,9 +1255,11 @@
     }
 
     function showDigitalTicket(rec) {
+      lastGeneratedTicket = rec;
       document.getElementById('tktScreen').textContent = rec.screen;
       document.getElementById('tktMovie').textContent = `${rec.movieName} • ${rec.showDate} (${rec.showTime})`;
       document.getElementById('tktId').textContent = rec.ticketId;
+      document.getElementById('tktEmail').textContent = rec.customerEmail || "Not provided";
       document.getElementById('tktSeats').textContent = rec.seats.join(', ');
       document.getElementById('tktAmount').textContent = `₹${rec.totalAmount}`;
       document.getElementById('tktUtr').textContent = rec.utr;
@@ -1159,11 +1274,28 @@
           showTime: rec.showTime,
           seats: rec.seats
         }),
-        width: 136,
-        height: 136
+        width: 132,
+        height: 132
       });
 
       document.getElementById('ticketModal').classList.remove('hidden');
+    }
+
+    function sendTicketViaMailApp() {
+      if (!lastGeneratedTicket) return;
+      const t = lastGeneratedTicket;
+      const to = encodeURIComponent(t.customerEmail || "");
+      const subject = encodeURIComponent(`M-Ticket ${t.ticketId} — ${t.screen}`);
+      const body = encodeURIComponent(
+        `Ticket ID: ${t.ticketId}\n` +
+        `Movie: ${t.movieName}\n` +
+        `Date & Time: ${t.showDate} | ${t.showTime}\n` +
+        `Screen: ${t.screen}\n` +
+        `Seats: ${t.seats.join(', ')}\n` +
+        `Amount: ₹${t.totalAmount}\n` +
+        `UPI Ref: ${t.utr}`
+      );
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     }
 
     function closeTicketModal() {
@@ -1171,6 +1303,7 @@
     }
 
     // Initialize
+    restoreSavedGoogleUser();
     listenToSiteSettings();
     renderDateStrip();
     renderMoviesList();
