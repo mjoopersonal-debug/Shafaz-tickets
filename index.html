@@ -188,33 +188,7 @@
           <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
 
           <!-- Centered Screen aligned directly under the center block (both theatres) -->
-          <div class="w-max min-w-full mt-12 mb-2 flex items-center justify-center gap-2">
-            <span class="w-7 shrink-0"></span>
-            <div class="flex items-center gap-1">
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-            </div>
-            <span class="w-5 inline-block shrink-0"></span>
-
-            <div class="w-[386px] shrink-0 text-center">
-              <div class="cinema-screen-box"></div>
-              <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
-            </div>
-
-            <span class="w-5 inline-block shrink-0"></span>
-            <div class="flex items-center gap-1">
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-            </div>
-            <span class="w-7 ml-1 shrink-0"></span>
-          </div>
+          <div id="screenAlignWrapper" class="w-max min-w-full mt-12 mb-2 flex items-center justify-start gap-2"></div>
         </div>
 
         <!-- Legend -->
@@ -1022,6 +996,33 @@
       return wrap;
     }
 
+    function renderScreenAlignment() {
+      const wrap = document.getElementById('screenAlignWrapper');
+      if (!wrap || !activeShow) return;
+
+      const isLaser = activeShow.screen === 'shafaz';
+      // Grand 4K center (6-17 = 12 seats: 12*26 + 11*4 = 356px)
+      // 4K RGB Laser 7.1 center (6-20 = 15 seats: 15*26 + 14*4 = 446px)
+      const screenWidthPx = isLaser ? 446 : 356;
+
+      wrap.innerHTML = `
+        <span class="w-9 shrink-0"></span>
+        <div class="flex items-center gap-1">
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+        </div>
+        <span class="w-14 inline-block shrink-0"></span>
+
+        <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="shrink-0 text-center">
+          <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="cinema-screen-box"></div>
+          <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
+        </div>
+      `;
+    }
+
     function renderSeatMap() {
       if (!activeShow) return;
       const container = document.getElementById('seatMapContainer');
@@ -1045,7 +1046,7 @@
           leftLbl.className = "w-9 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
-          
+
           if (row.left.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
           }
@@ -1079,6 +1080,8 @@
           container.appendChild(rowDiv);
         });
       });
+
+      renderScreenAlignment();
     }
 
     function toggleSeat(seatId, displayLabel, price) {
