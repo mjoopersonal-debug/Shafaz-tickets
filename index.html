@@ -58,6 +58,13 @@
     .seat-sofa {
       width: 30px; height: 28px; border-radius: 6px;
     }
+    .row-label-sticky {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background-color: #ffffff;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.14);
+    }
     /* Full center-section width 3D Screen Panel (13 columns = 386px) */
     .cinema-screen-box {
       width: 386px;
@@ -506,7 +513,7 @@
                 return {
                   label: r,
                   left: [1, 2, 3, 4],
-                  center: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                  center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
                   right: [17, 18, 19, 20, 21]
                 };
               }
@@ -1014,7 +1021,7 @@
 
       const isLaser = activeShow.screen === 'shafaz';
       const screenWidthPx = isLaser ? 446 : 356;
-      const leftColWidthPx = isLaser ? 146 : 146;
+      const leftColWidthPx = 146;
 
       wrap.innerHTML = `
         <span class="w-9 shrink-0"></span>
@@ -1049,7 +1056,7 @@
           const isRowLocked = lockedRowsSet.has(row.label);
 
           const leftLbl = document.createElement('span');
-          leftLbl.className = "w-9 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
+          leftLbl.className = "row-label-sticky w-9 py-1 text-center text-xs font-extrabold text-slate-700 select-none shrink-0 rounded";
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
 
