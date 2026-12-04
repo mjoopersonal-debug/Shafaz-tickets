@@ -3,440 +3,207 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SHAFAZ — Self-Service QR Ticket Booking</title>
+  <title>Shafaz Cinema Tickets</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    body {
-      background-color: #f4f5f7;
-      color: #1e293b;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    .seat-box {
+      width: 26px;
+      height: 26px;
+      font-size: 10px;
+      line-height: 1;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, background-color 0.15s ease;
     }
-    .brand-ribbon {
-      background: linear-gradient(135deg, #630d23 0%, #3d0614 100%);
-      clip-path: polygon(0 0, 100% 0, 86% 100%, 0% 100%);
-    }
-    .seat {
-      width: 26px; height: 26px; font-size: 10.5px; border-radius: 5px;
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.14s ease; user-select: none; font-weight: 700;
-      flex-shrink: 0;
-    }
-    .seat-spacer {
-      width: 26px; height: 26px; display: inline-block; flex-shrink: 0;
-    }
-    .seat-sofa-spacer {
-      width: 30px; height: 28px; display: inline-block; flex-shrink: 0;
+    .seat-box:hover:not(.seat-sold):not(.seat-locked) {
+      transform: scale(1.06);
     }
     .seat-available {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      color: #334155;
-    }
-    .seat-available:hover {
-      border-color: #580c1f;
-      background: #fdf2f4;
-      color: #580c1f;
+      border: 1px solid #16a34a;
+      color: #15803d;
+      background-color: #ffffff;
     }
     .seat-selected {
-      background: #580c1f;
-      border: 1.5px solid #580c1f;
+      border: 1px solid #580c1f;
+      background-color: #580c1f;
       color: #ffffff;
     }
-    .seat-booked {
-      background: #cbd5e1;
-      border: 1.5px solid #cbd5e1;
-      color: #64748b;
+    .seat-sold {
+      border: 1px solid #cbd5e1;
+      background-color: #e2e8f0;
+      color: #94a3b8;
       cursor: not-allowed;
     }
     .seat-locked {
-      background: #fee2e2;
-      border: 1.5px solid #f87171;
-      color: #b91c1c;
+      border: 1px solid #f87171;
+      background-color: #fef2f2;
+      color: #dc2626;
       cursor: not-allowed;
     }
-    .seat-sofa {
-      width: 30px; height: 28px; border-radius: 6px;
+    .seat-spacer {
+      width: 26px;
+      height: 26px;
+      display: inline-block;
+      flex-shrink: 0;
     }
-    /* Full center-section width 3D Screen Panel (13 columns = 386px) */
     .cinema-screen-box {
-      width: 386px;
-      min-width: 386px;
-      height: 44px;
+      height: 28px;
+      border-radius: 4px 4px 18px 18px;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 65%, #ffffff 100%);
+      border-top: 4px solid #38bdf8;
+      box-shadow: 0 10px 24px -6px rgba(56, 189, 248, 0.55);
       margin: 0 auto;
-      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 70%, #93c5fd 100%);
-      border: 1.5px solid #94a3b8;
-      border-radius: 4px;
-      position: relative;
-      box-shadow: 0 8px 0 -3px #cbd5e1, 0 11px 0 -4px #94a3b8, 0 14px 20px rgba(15, 23, 42, 0.08);
     }
-    .cinema-screen-box::after {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border: 1px solid rgba(255, 255, 255, 0.75);
-      border-radius: 2px;
-      pointer-events: none;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
 </head>
-<body class="min-h-screen pb-24 lg:pb-10">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto flex items-center justify-between pr-3 sm:pr-6 gap-2">
-      <div class="flex items-center gap-3 sm:gap-6 min-w-0">
-        <div onclick="switchMainTab('movies')" class="brand-ribbon text-white pl-4 sm:pl-6 pr-8 py-2.5 cursor-pointer select-none shrink-0">
-          <div class="text-base sm:text-xl font-black tracking-wider leading-none">SHAFAZ</div>
-          <div class="text-[10px] sm:text-xs font-bold tracking-[0.22em] text-rose-200 mt-0.5">GRAND</div>
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div id="posterShortCode" class="w-10 h-10 rounded-lg bg-[#580c1f] text-white font-extrabold flex items-center justify-center text-sm tracking-wider">
+          SHFZ
         </div>
-
-        <nav class="flex items-center gap-3 sm:gap-6 text-sm font-semibold shrink-0">
-          <button id="navMoviesBtn" onclick="switchMainTab('movies')"
-            class="flex items-center gap-1.5 py-3 border-b-2 border-[#580c1f] text-[#580c1f]">
-            <span>🎬</span>
-            <span>Movies</span>
-          </button>
-          <span class="text-slate-300">|</span>
-          <button id="navBookingsBtn" onclick="switchMainTab('bookings')"
-            class="flex items-center gap-1.5 py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900">
-            <span>🎟️</span>
-            <span>My Bookings</span>
-          </button>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="geoBadge" class="hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-          Checking GPS...
-        </span>
-
-        <button id="googleSignInBtn" onclick="signInWithGoogle()"
-          class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
-          <span class="font-black text-blue-600">G</span>
-          <span id="googleBtnText">Sign in with Google</span>
-        </button>
-
-        <div id="userAvatarBadge" class="hidden w-8 h-8 rounded-full bg-[#580c1f] text-white items-center justify-center text-xs font-bold" title="">
-          U
+        <div>
+          <h1 class="text-base font-extrabold text-slate-900 leading-tight">SHAFAZ CINEMAS</h1>
+          <p class="text-xs text-slate-500">Grand 4K • 4K RGB Laser 7.1</p>
         </div>
       </div>
+
+      <nav class="flex items-center gap-2 text-sm font-semibold">
+        <button onclick="showMoviesView()" class="px-3.5 py-2 rounded-lg bg-[#580c1f] text-white">Movies</button>
+        <button onclick="openMyBookingsModal()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">My Bookings</button>
+      </nav>
     </div>
   </header>
 
-  <!-- Site Offline / Geo-Fence Blocker Overlay -->
-  <div id="blockerScreen" class="hidden fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-6 text-center">
-    <div class="max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl">
-      <div id="blockerIcon" class="text-4xl mb-3">🎟️</div>
-      <h2 id="blockerTitle" class="text-xl font-bold text-slate-900 mb-2">Counter Booking Active</h2>
-      <p id="blockerMsg" class="text-sm text-slate-600 leading-relaxed mb-5">
-        Please collect your tickets directly from the theatre box office counter.
-      </p>
-      <button onclick="location.reload()" class="px-5 py-2.5 bg-[#580c1f] hover:bg-[#3e0715] text-white font-semibold rounded-xl text-sm">
-        Retry / Refresh
-      </button>
-    </div>
-  </div>
-
-  <!-- TAB 1A: MOVIES & SHOWTIMES LIST -->
-  <section id="moviesListView" class="max-w-5xl mx-auto px-3 sm:px-6 pt-5">
-    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 mb-4 shadow-sm flex items-center justify-between gap-3 flex-wrap">
-      <div id="dateStrip" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
-      <div class="text-xs text-slate-500 font-medium">
-        📍 North Paravoor • Self-Service QR
+  <!-- Movies & Showtimes View -->
+  <main id="moviesView" class="max-w-6xl mx-auto px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h2 class="text-xl font-extrabold text-slate-900">Now Showing</h2>
+        <p class="text-xs text-slate-500">Select a showtime to pick your seats</p>
       </div>
+      <div id="dateTabs" class="flex items-center gap-2 flex-wrap"></div>
     </div>
-    <div id="moviesListContainer" class="space-y-3.5"></div>
-  </section>
 
-  <!-- TAB 1B: BOOKING WORKSPACE -->
-  <section id="bookingWorkspaceView" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-4">
-    <!-- Top Back Bar -->
-    <div class="mb-3 flex items-center justify-between">
-      <button onclick="backToMoviesList()"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold shadow-sm">
-        <span>←</span>
-        <span>Back to Shows</span>
-      </button>
-      <button onclick="openSeatCountModal(selectedSeatCount, true)"
-        class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#580c1f] border border-rose-200 text-xs font-bold">
-        🎟️ <span id="wsTicketCountText">2</span> Seats
+    <div id="moviesList" class="space-y-4"></div>
+  </main>
+
+  <!-- Seat Booking Workspace View -->
+  <section id="workspaceView" class="hidden max-w-7xl mx-auto px-4 py-6">
+    <div class="mb-4">
+      <button onclick="showMoviesView()" class="text-xs font-bold text-[#580c1f] hover:underline">
+        ← Back to Movies
       </button>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- Seat Map Card (8 cols) -->
-      <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
-        <!-- Movie Header -->
-        <div class="flex items-start gap-3.5 pb-4 border-b border-slate-100">
-          <div class="w-12 h-14 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex flex-col items-center justify-center shrink-0 shadow">
-            <span class="text-[9px] font-bold tracking-widest opacity-80">4K</span>
-            <span id="posterShortCode" class="text-sm font-black">SHZ</span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <h2 id="wsMovieTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Movie Name</h2>
-            <p id="wsMovieMeta" class="text-xs text-slate-500">Malayalam • 2D</p>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left / Center Seat Map -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 id="wsMovieTitle" class="text-lg font-extrabold text-slate-900">Movie Title</h2>
+          <p id="wsMovieMeta" class="text-xs text-slate-500 mt-0.5">Meta info</p>
 
-            <!-- Showtime Squares inside Workspace (Time top, Theatre/Screen bottom, No Date) -->
-            <div id="wsShowSquares" class="flex flex-wrap items-center gap-2.5 mt-3"></div>
-          </div>
+          <!-- Showtime Squares inside Workspace (Time top, Theatre/Screen bottom, No Date) -->
+          <div id="wsShowSquares" class="flex flex-wrap items-center gap-2.5 mt-3"></div>
         </div>
 
-        <!-- Seat Map Scrollable Area -->
-        <div class="overflow-x-auto py-4 px-2">
-          <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
+        <div id="seatMapContainer" class="space-y-6 min-w-max"></div>
 
-          <!-- Centered Screen aligned directly under the center block (both theatres) -->
-          <div class="w-max min-w-full mt-12 mb-2 flex items-center justify-center gap-2">
-            <span class="w-7 shrink-0"></span>
-            <div class="flex items-center gap-1">
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-            </div>
-            <span class="w-5 inline-block shrink-0"></span>
-
-            <div class="w-[386px] shrink-0 text-center">
-              <div class="cinema-screen-box"></div>
-              <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
-            </div>
-
-            <span class="w-5 inline-block shrink-0"></span>
-            <div class="flex items-center gap-1">
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-              <span class="seat-spacer"></span>
-            </div>
-            <span class="w-7 ml-1 shrink-0"></span>
-          </div>
-        </div>
+        <!-- Centered Screen aligned directly under the center block (both theatres) -->
+        <div id="screenAlignWrapper" class="w-max min-w-full mt-12 mb-2 flex items-center justify-start gap-2"></div>
 
         <!-- Legend -->
-        <div class="flex flex-wrap items-center justify-center gap-5 pt-4 mt-2 border-t border-slate-100 text-xs font-medium text-slate-600">
-          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span> Available</div>
-          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#580c1f] inline-block"></span> Selected</div>
-          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-slate-300 inline-block"></span> Sold</div>
-          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-red-100 border border-red-400 inline-block"></span> Locked</div>
+        <div class="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-slate-600">
+          <div class="flex items-center gap-2">
+            <span class="seat-box seat-available pointer-events-none">1</span>
+            <span>Available</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="seat-box seat-selected pointer-events-none">1</span>
+            <span>Selected</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="seat-box seat-sold pointer-events-none">1</span>
+            <span>Sold</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="seat-box seat-locked pointer-events-none">1</span>
+            <span>Locked</span>
+          </div>
         </div>
       </div>
 
-      <!-- Right Booking Summary Card (4 cols) -->
-      <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm lg:sticky lg:top-20">
-        <h3 class="text-base font-extrabold text-slate-900 mb-4">Booking Summary</h3>
+      <!-- Right Booking Summary -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm sticky top-20 space-y-4">
+        <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Booking Summary</h3>
 
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-          <div class="w-11 h-13 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex items-center justify-center font-black text-xs shrink-0 py-2.5">
-            4K
-          </div>
-          <div class="min-w-0">
-            <p id="sumMovieTitle" class="text-sm font-bold text-slate-900 truncate">Movie Name</p>
-            <p id="sumMovieMeta" class="text-xs text-slate-500">Malayalam • 2D</p>
-          </div>
+        <div>
+          <div id="sumMovieTitle" class="text-sm font-bold text-slate-900">-</div>
+          <div id="sumMovieMeta" class="text-xs text-slate-500">-</div>
         </div>
 
-        <div class="py-4 space-y-3 text-xs border-b border-slate-100">
+        <div class="space-y-2 text-xs border-t border-b border-slate-100 py-3">
           <div class="flex items-center justify-between">
             <span class="text-slate-500">🕒 Time</span>
             <span id="sumTimeText" class="font-bold text-slate-800">07:00 PM</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-500">🖥️ Theatre</span>
-            <span id="sumScreenText" class="font-bold text-slate-800">Shafaz Grand 4K</span>
+            <span class="text-slate-500">🎬 Screen</span>
+            <span id="sumScreenText" class="font-bold text-slate-800">-</span>
           </div>
           <div class="flex items-center justify-between">
             <span class="text-slate-500">💺 Seats</span>
-            <span id="sumSeatsText" class="font-bold text-[#580c1f]">None selected</span>
+            <span id="sumSeatsText" class="font-bold text-[#580c1f]">None</span>
           </div>
         </div>
 
-        <div class="py-4 flex items-center justify-between">
-          <span class="text-sm font-bold text-slate-700">Total Amount</span>
-          <span id="sumTotalAmount" class="text-xl font-black text-slate-900">₹0</span>
+        <div class="flex items-center justify-between text-sm font-extrabold">
+          <span>Total Amount</span>
+          <span id="sumTotalText" class="text-lg text-[#580c1f]">₹0</span>
         </div>
 
-        <button id="checkoutBtn" onclick="openPaymentModal()" disabled
-          class="w-full py-3.5 rounded-xl bg-[#580c1f] hover:bg-[#3e0715] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-          <span>Proceed to Checkout</span>
-          <span>›</span>
+        <button
+          id="checkoutBtn"
+          onclick="handleCheckout()"
+          disabled
+          class="w-full py-3 rounded-xl bg-[#580c1f] disabled:bg-slate-300 text-white font-bold text-sm transition"
+        >
+          Proceed to Book
         </button>
       </aside>
     </div>
   </section>
 
-  <!-- TAB 2: MY BOOKINGS -->
-  <section id="myBookingsView" class="hidden max-w-4xl mx-auto px-3 sm:px-6 pt-5">
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">My Bookings</h2>
-          <p id="bookingsUserSub" class="text-xs text-slate-500">Tickets booked on this device</p>
-        </div>
-        <button onclick="switchMainTab('movies')" class="px-3.5 py-2 rounded-xl bg-[#580c1f] text-white text-xs font-bold">
-          + Book More
-        </button>
+  <!-- Seat Count Modal -->
+  <div id="seatCountModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-5 shadow-xl">
+      <div class="text-center">
+        <h3 class="text-base font-extrabold text-slate-900">How many seats?</h3>
+        <p class="text-xs text-slate-500 mt-1">Choose ticket quantity to open seat map</p>
       </div>
-      <div id="myBookingsList" class="space-y-3"></div>
-    </div>
-  </section>
-
-  <!-- Mobile Bottom Checkout Bar -->
-  <div id="mobileCheckoutBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <p id="mobSeatsLabel" class="text-xs font-semibold text-slate-600">Select seats to continue</p>
-        <p id="mobTotalLabel" class="text-base font-black text-slate-900">₹0</p>
-      </div>
-      <button id="mobCheckoutBtn" onclick="openPaymentModal()" disabled
-        class="px-5 py-2.5 rounded-xl bg-[#580c1f] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs">
-        Proceed to Checkout ›
-      </button>
-    </div>
-  </div>
-
-  <!-- HOW MANY SEATS MODAL -->
-  <div id="seatCountModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white text-slate-900 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200">
-      <div class="flex items-center justify-between mb-1">
-        <div class="w-6"></div>
-        <h3 class="text-lg font-extrabold text-center">How many seats?</h3>
-        <button onclick="closeSeatCountModal()" class="w-6 text-slate-400 hover:text-slate-700 font-bold">✕</button>
-      </div>
-      <p id="modalShowSubtitle" class="text-xs text-center text-slate-500 mb-3"></p>
-
-      <div class="flex justify-center mb-3">
-        <svg class="w-20 h-16" viewBox="0 0 120 90" fill="none">
-          <circle cx="30" cy="70" r="13" fill="#1e293b"/>
-          <circle cx="30" cy="70" r="5.5" fill="#e2e8f0"/>
-          <circle cx="90" cy="70" r="13" fill="#1e293b"/>
-          <circle cx="90" cy="70" r="5.5" fill="#e2e8f0"/>
-          <path d="M24 58 H74 L86 40 H98 L94 60 H24 Z" fill="#facc15"/>
-          <path d="M40 42 H62 C64 36 58 34 46 34 C38 34 36 38 40 42 Z" fill="#334155"/>
-          <path d="M84 40 L79 18 H88" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
-          <circle cx="91" cy="18" r="4" fill="#580c1f"/>
-        </svg>
-      </div>
-
-      <div id="seatNumberButtons" class="grid grid-cols-10 gap-1 mb-4"></div>
-      <div id="classPriceRow" class="grid grid-cols-2 gap-3 border-y border-slate-200 py-3 mb-4 text-center"></div>
-
-      <button onclick="confirmSeatCountAndOpenMap()"
-        class="w-full py-3 bg-[#580c1f] hover:bg-[#3e0715] text-white font-bold rounded-xl text-sm shadow">
-        Select Seats
-      </button>
-    </div>
-  </div>
-
-  <!-- UPI PAYMENT MODAL -->
-  <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center mb-3">
-        <h3 class="text-base font-extrabold text-slate-900">Complete UPI Payment</h3>
-        <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-200 mb-3">
-        <p class="text-xs text-slate-500">Amount Payable</p>
-        <p id="modalAmount" class="text-2xl font-black text-[#580c1f] my-0.5">₹0</p>
-        <div id="upiQrBox" class="bg-white p-2 rounded-xl inline-block my-1.5 border border-slate-200"></div>
-        <p id="upiIdText" class="text-xs text-slate-700 font-mono font-semibold">shafaztheatre@upi</p>
-        <a id="upiDeepLink" href="#" class="mt-2 inline-block w-full py-1.5 bg-rose-50 border border-rose-200 text-[#580c1f] rounded-lg text-xs font-bold">
-          Open GPay / PhonePe / Paytm
-        </a>
-      </div>
-
-      <div class="space-y-2.5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email for Ticket Delivery *</label>
-          <input id="custEmail" type="email" placeholder="name@gmail.com"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-[#580c1f]" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name / Phone (Optional)</label>
-          <input id="custName" type="text" placeholder="e.g. Rahul - 98470XXXXX"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-[#580c1f]" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">UPI Reference / UTR (Last 4 Digits) *</label>
-          <input id="utrInput" type="text" maxlength="12" placeholder="e.g. 4829"
-            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-[#580c1f]" />
-        </div>
-        <button id="confirmPayBtn" onclick="confirmBooking()"
-          class="w-full py-3 bg-[#580c1f] hover:bg-[#3e0715] text-white font-bold rounded-xl text-sm mt-1">
-          I Have Paid — Generate Ticket
-        </button>
+      <div id="seatCountButtons" class="grid grid-cols-5 gap-2"></div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeSeatCountModal()" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button onclick="confirmSeatCountAndOpenMap()" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#580c1f] text-white">Select Seats</button>
       </div>
     </div>
   </div>
-
-  <!-- DIGITAL TICKET MODAL -->
-  <div id="ticketModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200">
-      <div class="bg-[#580c1f] text-white p-4 text-center">
-        <p class="text-[10px] uppercase tracking-widest text-rose-200 font-bold">M-Ticket Confirmed</p>
-        <h3 id="tktScreen" class="text-lg font-extrabold mt-0.5">SHAFAZ GRAND (4K)</h3>
-        <p id="tktMovie" class="text-xs text-rose-100 mt-0.5">Show Time</p>
-      </div>
-      <div class="p-5 text-center">
-        <div id="ticketQrBox" class="inline-block p-2.5 border-2 border-dashed border-slate-300 rounded-xl mb-2"></div>
-        <p id="tktId" class="font-mono text-xs font-bold text-slate-500 mb-3">SHZ-000000</p>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-xs space-y-1.5 mb-3">
-          <div class="flex justify-between"><span class="text-slate-500">Email:</span><span id="tktEmail" class="font-semibold text-slate-800 truncate max-w-[190px]"></span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Seats:</span><span id="tktSeats" class="font-bold text-slate-900"></span></div>
-          <div class="flex justify-between"><span class="text-slate-500">Paid Amount:</span><span id="tktAmount" class="font-bold text-[#580c1f]"></span></div>
-          <div class="flex justify-between"><span class="text-slate-500">UPI Ref:</span><span id="tktUtr" class="font-mono font-semibold"></span></div>
-        </div>
-        <button id="emailTicketBtn" onclick="sendTicketViaMailApp()"
-          class="w-full py-2 mb-2 bg-rose-50 hover:bg-rose-100 text-[#580c1f] border border-rose-200 rounded-xl text-xs font-bold">
-          ✉️ Send Ticket to Email
-        </button>
-        <button onclick="closeTicketModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold">
-          Done
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyDsMoIoPvu3TyTa3HXg5HL2-Mb4tRPLN1k",
-      authDomain: "shafaz-tickets.firebaseapp.com",
-      projectId: "shafaz-tickets",
-      storageBucket: "shafaz-tickets.firebasestorage.app",
-      messagingSenderId: "706994544224",
-      appId: "1:706994544224:web:5614da7697c67413bcad05"
-    };
+    function range(start, end) {
+      const arr = [];
+      for (let i = start; i <= end; i++) arr.push(i);
+      return arr;
+    }
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-    const auth = firebase.auth();
-
-    let THEATRE_LAT = 10.1483631;
-    let THEATRE_LNG = 76.2353690;
-    let MAX_DISTANCE_METERS = 100;
-    let GEO_LOCK_ENABLED = false;
-    let THEATRE_UPI_ID = "shafaztheatre@upi";
-    let currentUser = null;
-    let lastGeneratedTicket = null;
-
-    const DATES = [
-      { key: "2026-12-04", label: "Today, 04 Dec", day: "FRI", num: "04", mon: "DEC" },
-      { key: "2026-12-05", label: "Sat, 05 Dec", day: "SAT", num: "05", mon: "DEC" },
-      { key: "2026-12-06", label: "Sun, 06 Dec", day: "SUN", num: "06", mon: "DEC" },
-      { key: "2026-12-07", label: "Mon, 07 Dec", day: "MON", num: "07", mon: "DEC" }
-    ];
-
-    // Recognizes theatre by screenLabel: "4K" => Shafaz Grand 4K, "4K RGB LASER 7.1" => Shafaz 4K RGB Laser
     const MOVIES = [
       {
         title: "Kalki 2898 AD",
@@ -502,8 +269,6 @@
       }
       return "4K";
     }
-
-    const range = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
     const LAYOUTS = {
       grand_4k: {
@@ -598,222 +363,52 @@
         ]
       }
     };
-    const DEFAULT_LOCKED_ROWS = {
-      grand_4k: ['H'],
-      shafaz: ['AF']
-    };
+
+    const DATES = [
+      { key: "today", label: "Today" },
+      { key: "tomorrow", label: "Tomorrow" }
+    ];
 
     let selectedDate = DATES[0].key;
     let activeShow = null;
-    let selectedSeatCount = 2;
-    let isReSelectingCount = false;
+    let desiredSeatCount = 2;
     let selectedSeats = [];
-    let bookedSeatsSet = new Set();
-    let lockedSeatsSet = new Set();
-    let lockedRowsSet = new Set();
-    let unsubscribeShow = null;
+    let soldSeats = new Set();
 
-    function signInWithGoogle() {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      auth.signInWithPopup(provider).then((res) => {
-        applySignedInUser(res.user);
-      }).catch((err) => {
-        const manualEmail = prompt("Enter your Google / Gmail address to link tickets:", currentUser?.email || "");
-        if (manualEmail && manualEmail.includes("@")) {
-          applySignedInUser({
-            displayName: manualEmail.split("@")[0],
-            email: manualEmail.trim()
-          });
-        } else if (err && err.code !== "auth/popup-closed-by-user") {
-          alert("Enable Google Sign-In in Firebase Console -> Authentication -> Sign-in method.");
-        }
-      });
-    }
-
-    function applySignedInUser(user) {
-      if (!user) return;
-      currentUser = {
-        name: user.displayName || user.email.split("@")[0],
-        email: user.email
-      };
-      localStorage.setItem("shafaz_google_user", JSON.stringify(currentUser));
-      document.getElementById("googleBtnText").textContent = currentUser.name;
-      const avatar = document.getElementById("userAvatarBadge");
-      avatar.textContent = (currentUser.name[0] || "U").toUpperCase();
-      avatar.title = `${currentUser.name} (${currentUser.email})`;
-      avatar.classList.remove("hidden");
-      avatar.classList.add("flex");
-
-      const emailInput = document.getElementById("custEmail");
-      if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
-
-      const nameInput = document.getElementById("custName");
-      if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
-
-      document.getElementById("bookingsUserSub").textContent = `Signed in as ${currentUser.email}`;
-    }
-
-    function restoreSavedGoogleUser() {
-      try {
-        const saved = JSON.parse(localStorage.getItem("shafaz_google_user") || "null");
-        if (saved && saved.email) applySignedInUser(saved);
-      } catch (_) {}
-    }
-
-    function getShowDocId(dateKey, screenKey, timeStr) {
-      return `${dateKey}_${screenKey}_${timeStr.replace(/[:\s]/g, '')}`;
-    }
-
-    function getDistanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371e3;
-      const p1 = lat1 * Math.PI / 180;
-      const p2 = lat2 * Math.PI / 180;
-      const dp = (lat2 - lat1) * Math.PI / 180;
-      const dl = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dp/2) * Math.sin(dp/2) +
-                Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
-      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    }
-
-    function checkGeoLocation() {
-      const badge = document.getElementById('geoBadge');
-      if (!GEO_LOCK_ENABLED) {
-        badge.textContent = "Geo-Lock: OFF";
-        badge.className = "hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
-        return;
-      }
-      if (!navigator.geolocation) {
-        showBlocker("📍", "GPS Not Supported", "Your browser does not support location verification.");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const dist = Math.round(getDistanceMeters(pos.coords.latitude, pos.coords.longitude, THEATRE_LAT, THEATRE_LNG));
-          if (dist <= MAX_DISTANCE_METERS) {
-            badge.textContent = `At Theatre (${dist}m)`;
-            badge.className = "hidden md:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
-            hideBlocker();
-          } else {
-            badge.textContent = `Out of Range (${dist}m)`;
-            showBlocker("📍", "Out of Theatre Range", `You are ${dist}m away. QR booking works only within ${MAX_DISTANCE_METERS}m of Shafaz Theatre counter.`);
-          }
-        },
-        () => {
-          showBlocker("🔒", "Location Permission Needed", "Please allow Location access in your browser to verify you are at the theatre counter.");
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    }
-
-    function showBlocker(icon, title, msg) {
-      document.getElementById('blockerIcon').textContent = icon;
-      document.getElementById('blockerTitle').textContent = title;
-      document.getElementById('blockerMsg').textContent = msg;
-      document.getElementById('blockerScreen').classList.remove('hidden');
-    }
-
-    function hideBlocker() {
-      document.getElementById('blockerScreen').classList.add('hidden');
-    }
-
-    function listenToSiteSettings() {
-      db.collection('settings').doc('siteControl').onSnapshot((doc) => {
-        if (doc.exists) {
-          const data = doc.data();
-          if (data.isOnline === false) {
-            showBlocker("🎟️", "Counter Booking Active", "Online QR booking is currently paused by Admin. Please collect tickets from the counter.");
-            return;
-          } else {
-            hideBlocker();
-          }
-          if (typeof data.geoLockEnabled === 'boolean') GEO_LOCK_ENABLED = data.geoLockEnabled;
-          if (data.upiId) THEATRE_UPI_ID = data.upiId;
-          if (data.maxDistance) MAX_DISTANCE_METERS = data.maxDistance;
-        }
-        checkGeoLocation();
-      }, () => {
-        checkGeoLocation();
-      });
-    }
-
-    function switchMainTab(tab) {
-      const mBtn = document.getElementById('navMoviesBtn');
-      const bBtn = document.getElementById('navBookingsBtn');
-      const mView = document.getElementById('moviesListView');
-      const wView = document.getElementById('bookingWorkspaceView');
-      const bView = document.getElementById('myBookingsView');
-
-      bView.classList.add('hidden');
-      if (tab === 'bookings') {
-        mView.classList.add('hidden');
-        wView.classList.add('hidden');
-        bView.classList.remove('hidden');
-        bBtn.className = "flex items-center gap-1.5 py-3 border-b-2 border-[#580c1f] text-[#580c1f]";
-        mBtn.className = "flex items-center gap-1.5 py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900";
-        renderMyBookings();
-      } else {
-        mBtn.className = "flex items-center gap-1.5 py-3 border-b-2 border-[#580c1f] text-[#580c1f]";
-        bBtn.className = "flex items-center gap-1.5 py-3 border-b-2 border-transparent text-slate-600 hover:text-slate-900";
-        if (activeShow) {
-          wView.classList.remove('hidden');
-          mView.classList.add('hidden');
-        } else {
-          mView.classList.remove('hidden');
-          wView.classList.add('hidden');
-        }
-      }
-    }
-
-    function backToMoviesList() {
-      if (unsubscribeShow) unsubscribeShow();
-      activeShow = null;
-      selectedSeats = [];
-      updateSummaryAndCheckout();
-      document.getElementById('bookingWorkspaceView').classList.add('hidden');
-      document.getElementById('moviesListView').classList.remove('hidden');
-    }
-
-    function renderDateStrip() {
-      const strip = document.getElementById('dateStrip');
-      strip.innerHTML = '';
+    function renderDateTabs() {
+      const wrap = document.getElementById('dateTabs');
+      wrap.innerHTML = '';
       DATES.forEach(d => {
-        const active = d.key === selectedDate;
         const btn = document.createElement('button');
+        const active = d.key === selectedDate;
         btn.className = active
-          ? "min-w-[62px] py-2 px-2.5 rounded-xl bg-[#580c1f] text-white flex flex-col items-center shadow-sm"
-          : "min-w-[62px] py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 flex flex-col items-center border border-slate-200";
-        btn.innerHTML = `
-          <span class="text-[10px] font-bold uppercase opacity-75">${d.day}</span>
-          <span class="text-base font-extrabold leading-tight">${d.num}</span>
-          <span class="text-[10px] font-semibold uppercase opacity-75">${d.mon}</span>
-        `;
+          ? "px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#580c1f] text-white"
+          : "px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100";
+        btn.textContent = d.label;
         btn.onclick = () => {
           selectedDate = d.key;
-          renderDateStrip();
+          renderDateTabs();
           renderMoviesList();
         };
-        strip.appendChild(btn);
+        wrap.appendChild(btn);
       });
     }
 
     function renderMoviesList() {
-      const container = document.getElementById('moviesListContainer');
-      container.innerHTML = '';
-
+      const list = document.getElementById('moviesList');
+      list.innerHTML = '';
       MOVIES.forEach(m => {
         const card = document.createElement('div');
-        card.className = "bg-white border border-slate-200 rounded-2xl p-4 shadow-sm";
+        card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4";
 
-        const titleEl = document.createElement('h3');
-        titleEl.className = "text-base font-extrabold text-slate-900";
-        titleEl.textContent = m.title;
-
-        const metaEl = document.createElement('p');
-        metaEl.className = "text-xs text-slate-500 mb-3";
-        metaEl.textContent = m.meta;
+        const info = document.createElement('div');
+        info.innerHTML = `
+          <h3 class="text-base font-extrabold text-slate-900">${m.title}</h3>
+          <p class="text-xs text-slate-500 mt-1">${m.meta}</p>
+        `;
 
         const btnsWrap = document.createElement('div');
-        btnsWrap.className = "flex flex-wrap gap-2.5";
+        btnsWrap.className = "flex flex-wrap items-center gap-2.5";
 
         m.shows.forEach(s => {
           const label = normalizeScreenLabel(s.screenLabel);
@@ -838,47 +433,28 @@
           btnsWrap.appendChild(btn);
         });
 
-        card.appendChild(titleEl);
-        card.appendChild(metaEl);
+        card.appendChild(info);
         card.appendChild(btnsWrap);
-        container.appendChild(card);
+        list.appendChild(card);
       });
     }
 
-    function openSeatCountModal(defaultCount = 2, reSelect = false) {
-      if (!activeShow) return;
-      isReSelectingCount = reSelect;
-      selectedSeatCount = defaultCount;
-
-      document.getElementById('modalShowSubtitle').textContent =
-        `${activeShow.movieTitle} • ${activeShow.time} • ${activeShow.screenLabel}`;
-
-      const numBox = document.getElementById('seatNumberButtons');
-      numBox.innerHTML = '';
+    function openSeatCountModal(defaultCount = 2) {
+      desiredSeatCount = defaultCount;
+      const wrap = document.getElementById('seatCountButtons');
+      wrap.innerHTML = '';
       for (let i = 1; i <= 10; i++) {
         const b = document.createElement('button');
-        const isSel = i === selectedSeatCount;
         b.textContent = i;
-        b.className = isSel
-          ? "w-8 h-8 rounded-full bg-[#580c1f] text-white font-bold text-xs flex items-center justify-center mx-auto shadow"
-          : "w-8 h-8 rounded-full hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center mx-auto";
-        b.onclick = () => openSeatCountModal(i, isReSelectingCount);
-        numBox.appendChild(b);
+        b.className = i === desiredSeatCount
+          ? "py-2 rounded-lg text-xs font-extrabold bg-[#580c1f] text-white"
+          : "py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700";
+        b.onclick = () => {
+          desiredSeatCount = i;
+          openSeatCountModal(i);
+        };
+        wrap.appendChild(b);
       }
-
-      const layout = LAYOUTS[activeShow.screen];
-      const priceRow = document.getElementById('classPriceRow');
-      priceRow.innerHTML = '';
-      layout.classes.forEach(c => {
-        const div = document.createElement('div');
-        div.innerHTML = `
-          <div class="text-[11px] font-bold text-slate-500 uppercase">${c.label}</div>
-          <div class="text-sm font-extrabold text-slate-900 mt-0.5">₹${c.price}</div>
-          <div class="text-[10px] font-bold text-emerald-700 mt-0.5">AVAILABLE</div>
-        `;
-        priceRow.appendChild(div);
-      });
-
       document.getElementById('seatCountModal').classList.remove('hidden');
     }
 
@@ -888,21 +464,18 @@
 
     function confirmSeatCountAndOpenMap() {
       closeSeatCountModal();
-      document.getElementById('wsTicketCountText').textContent = selectedSeatCount;
-
-      if (!isReSelectingCount) {
-        selectedSeats = [];
-        syncWorkspaceSummary();
-        document.getElementById('moviesListView').classList.add('hidden');
-        document.getElementById('bookingWorkspaceView').classList.remove('hidden');
-        subscribeToActiveShow();
-      } else {
-        if (selectedSeats.length > selectedSeatCount) {
-          selectedSeats = selectedSeats.slice(0, selectedSeatCount);
-          renderSeatMap();
-        }
-      }
+      selectedSeats = [];
+      document.getElementById('moviesView').classList.add('hidden');
+      document.getElementById('workspaceView').classList.remove('hidden');
+      syncWorkspaceSummary();
+      renderSeatMap();
       updateSummaryAndCheckout();
+      subscribeToActiveShow();
+    }
+
+    function showMoviesView() {
+      document.getElementById('workspaceView').classList.add('hidden');
+      document.getElementById('moviesView').classList.remove('hidden');
     }
 
     function renderWorkspaceShowSquares() {
@@ -933,6 +506,7 @@
           activeShow.screen = screenKey;
           selectedSeats = [];
           syncWorkspaceSummary();
+          renderSeatMap();
           updateSummaryAndCheckout();
           subscribeToActiveShow();
         };
@@ -957,97 +531,115 @@
       document.getElementById('sumScreenText').textContent = `${screenName} (${activeShow.screenLabel})`;
     }
 
-    function subscribeToActiveShow() {
-      if (unsubscribeShow) unsubscribeShow();
-      if (!activeShow) return;
-      const fallbackLocked = DEFAULT_LOCKED_ROWS[activeShow.screen] || [];
-      const docId = getShowDocId(activeShow.dateKey, activeShow.screen, activeShow.time);
+    function renderSeatBlock(seatsArr, row, sec, isRowLocked) {
+      const block = document.createElement('div');
+      block.className = "flex items-center gap-1 shrink-0";
 
-      unsubscribeShow = db.collection('shows').doc(docId).onSnapshot((doc) => {
-        if (doc.exists) {
-          const data = doc.data();
-          bookedSeatsSet = new Set(data.bookedSeats || []);
-          lockedSeatsSet = new Set(data.lockedSeats || []);
-          lockedRowsSet = new Set(data.lockedRows || fallbackLocked);
-        } else {
-          bookedSeatsSet = new Set();
-          lockedSeatsSet = new Set();
-          lockedRowsSet = new Set(fallbackLocked);
-        }
-        renderSeatMap();
-      }, () => {
-        lockedRowsSet = new Set(fallbackLocked);
-        renderSeatMap();
-      });
-    }
-
-    function renderSeatBlock(block, row, sec, isRowLocked, spacerClass) {
-      const wrap = document.createElement('div');
-      wrap.className = "flex items-center gap-1";
-      const prefix = row.seatPrefix || row.label;
-
-      block.forEach((num) => {
-        if (num === null) {
+      seatsArr.forEach(num => {
+        if (num === null || num === undefined) {
           const sp = document.createElement('span');
-          sp.className = spacerClass;
-          wrap.appendChild(sp);
+          sp.className = "seat-spacer";
+          block.appendChild(sp);
           return;
         }
 
-        const seatId = `${prefix}-${num}`;
-        const displayLabel = `${row.label}${num}`;
-        const isSeatLocked = lockedSeatsSet.has(seatId) || isRowLocked || Boolean(sec.defaultLocked);
-        const isBooked = bookedSeatsSet.has(seatId);
-        const isSelected = selectedSeats.some(s => s.id === seatId);
+        const seatCode = row.seatPrefix ? `${row.seatPrefix}-${num}` : `${row.label}${num}`;
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.textContent = num;
 
-        const seatEl = document.createElement('div');
-        seatEl.textContent = num;
-        seatEl.className = `seat ${sec.isSofa ? 'seat-sofa' : ''}`;
+        const isSold = soldSeats.has(seatCode);
+        const isSelected = selectedSeats.some(s => s.code === seatCode);
 
-        if (isBooked) {
-          seatEl.classList.add('seat-booked');
-        } else if (isSeatLocked) {
-          seatEl.classList.add('seat-locked');
-          seatEl.title = "Locked";
+        if (isRowLocked) {
+          btn.className = "seat-box seat-locked";
+          btn.title = `${seatCode} (Locked)`;
+        } else if (isSold) {
+          btn.className = "seat-box seat-sold";
+          btn.title = `${seatCode} (Sold)`;
         } else if (isSelected) {
-          seatEl.classList.add('seat-selected');
-          seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
+          btn.className = "seat-box seat-selected";
+          btn.onclick = () => toggleSeat(seatCode, sec.price);
         } else {
-          seatEl.classList.add('seat-available');
-          seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
+          btn.className = "seat-box seat-available";
+          btn.onclick = () => toggleSeat(seatCode, sec.price);
         }
-        wrap.appendChild(seatEl);
+
+        block.appendChild(btn);
       });
 
-      return wrap;
+      return block;
+    }
+
+    function toggleSeat(code, price) {
+      const idx = selectedSeats.findIndex(s => s.code === code);
+      if (idx > -1) {
+        selectedSeats.splice(idx, 1);
+      } else {
+        if (selectedSeats.length >= desiredSeatCount) {
+          selectedSeats = [];
+        }
+        selectedSeats.push({ code, price });
+      }
+      renderSeatMap();
+      updateSummaryAndCheckout();
+    }
+
+    function renderScreenAlignment() {
+      const wrap = document.getElementById('screenAlignWrapper');
+      if (!wrap || !activeShow) return;
+
+      const isLaser = activeShow.screen === 'shafaz';
+      const screenWidthPx = isLaser ? 446 : 356;
+
+      wrap.innerHTML = `
+        <span class="w-9 shrink-0"></span>
+        <div class="flex items-center gap-1">
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+          <span class="seat-spacer"></span>
+        </div>
+        <span class="w-14 inline-block shrink-0"></span>
+
+        <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="shrink-0 text-center">
+          <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="cinema-screen-box"></div>
+          <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
+        </div>
+      `;
     }
 
     function renderSeatMap() {
-      if (!activeShow) return;
       const container = document.getElementById('seatMapContainer');
+      if (!container || !activeShow) return;
       container.innerHTML = '';
+
       const layout = LAYOUTS[activeShow.screen];
+      if (!layout) return;
 
       layout.sections.forEach(sec => {
-        const secHeader = document.createElement('div');
-        secHeader.className = `w-full ${sec.alignLeft ? 'text-left pl-1' : 'text-center'} text-[11px] font-bold text-slate-400 tracking-wider uppercase mt-3 mb-2 pb-1 border-b border-slate-100`;
-        secHeader.textContent = sec.title;
-        container.appendChild(secHeader);
+        const secWrap = document.createElement('div');
+        secWrap.className = "space-y-2";
+
+        const secTitle = document.createElement('div');
+        secTitle.className = "text-xs font-extrabold text-slate-500 tracking-wider uppercase mb-2";
+        secTitle.textContent = sec.title;
+        secWrap.appendChild(secTitle);
 
         sec.rows.forEach(row => {
           const rowDiv = document.createElement('div');
-          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-center'} gap-2 my-1`;
-
-          const spacerClass = sec.isSofa ? 'seat-sofa-spacer' : 'seat-spacer';
-          const isRowLocked = lockedRowsSet.has(row.label);
+          rowDiv.className = "flex items-center gap-1";
 
           const leftLbl = document.createElement('span');
           leftLbl.className = "w-9 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
-          
+
+          const isRowLocked = Boolean(sec.defaultLocked);
+
           if (row.left.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
+            rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked));
           }
 
           if (row.left.length > 0 && row.center.length > 0) {
@@ -1057,7 +649,7 @@
           }
 
           if (row.center.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
+            rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked));
           }
 
           if (row.stepsGap || (row.center.length > 0 && row.right.length > 0)) {
@@ -1065,269 +657,53 @@
             aisle2.className = "w-14 inline-block shrink-0";
             rowDiv.appendChild(aisle2);
           }
+
           if (row.right.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
+            rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked));
           }
 
-          if (!sec.alignLeft) {
-            const rightLbl = document.createElement('span');
-            rightLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0 ml-1";
-            rightLbl.textContent = row.label;
-            rowDiv.appendChild(rightLbl);
-          }
-
-          container.appendChild(rowDiv);
+          secWrap.appendChild(rowDiv);
         });
-      });
-    }
 
-    function toggleSeat(seatId, displayLabel, price) {
-      const idx = selectedSeats.findIndex(s => s.id === seatId);
-      if (idx > -1) {
-        selectedSeats.splice(idx, 1);
-      } else {
-        if (selectedSeats.length >= selectedSeatCount) {
-          selectedSeats.shift();
-        }
-        selectedSeats.push({ id: seatId, label: displayLabel, price });
-      }
-      renderSeatMap();
-      updateSummaryAndCheckout();
+        container.appendChild(secWrap);
+      });
+
+      renderScreenAlignment();
     }
 
     function updateSummaryAndCheckout() {
-      const total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
-      const seatsText = selectedSeats.length > 0
-        ? selectedSeats.map(s => s.label).join(', ')
-        : "None selected";
+      const seatsText = document.getElementById('sumSeatsText');
+      const totalText = document.getElementById('sumTotalText');
+      const btn = document.getElementById('checkoutBtn');
 
-      document.getElementById('sumSeatsText').textContent = seatsText;
-      document.getElementById('sumTotalAmount').textContent = `₹${total}`;
-      document.getElementById('checkoutBtn').disabled = selectedSeats.length === 0;
-
-      document.getElementById('mobSeatsLabel').textContent =
-        selectedSeats.length > 0 ? `${selectedSeats.length} Seat(s): ${seatsText}` : "Select seats to continue";
-      document.getElementById('mobTotalLabel').textContent = `₹${total}`;
-      document.getElementById('mobCheckoutBtn').disabled = selectedSeats.length === 0;
-    }
-
-    function openPaymentModal() {
-      if (selectedSeats.length === 0) return;
-      const total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
-      document.getElementById('modalAmount').textContent = `₹${total}`;
-      document.getElementById('upiIdText').textContent = THEATRE_UPI_ID;
-
-      if (currentUser?.email && !document.getElementById('custEmail').value) {
-        document.getElementById('custEmail').value = currentUser.email;
-      }
-
-      const upiUrl = `upi://pay?pa=${encodeURIComponent(THEATRE_UPI_ID)}&pn=${encodeURIComponent("Shafaz Theatre")}&am=${total}&cu=INR`;
-      document.getElementById('upiDeepLink').href = upiUrl;
-
-      const qrBox = document.getElementById('upiQrBox');
-      qrBox.innerHTML = '';
-      new QRCode(qrBox, { text: upiUrl, width: 132, height: 132 });
-
-      document.getElementById('paymentModal').classList.remove('hidden');
-    }
-
-    function closePaymentModal() {
-      document.getElementById('paymentModal').classList.add('hidden');
-    }
-
-    async function confirmBooking() {
-      if (!activeShow || selectedSeats.length === 0) return;
-      const custEmail = document.getElementById('custEmail').value.trim();
-      const utr = document.getElementById('utrInput').value.trim();
-      const custName = document.getElementById('custName').value.trim() || currentUser?.name || "Walk-in Guest";
-
-      if (!custEmail || !custEmail.includes("@")) {
-        alert("Please enter a valid email address to receive your ticket.");
-        return;
-      }
-      if (utr.length < 4) {
-        alert("Please enter at least the last 4 digits of your UPI Transaction / UTR number.");
+      if (!selectedSeats.length) {
+        seatsText.textContent = "None";
+        totalText.textContent = "₹0";
+        btn.disabled = true;
         return;
       }
 
-      const btn = document.getElementById('confirmPayBtn');
-      btn.disabled = true;
-      btn.textContent = "Confirming Seats...";
-
-      const fallbackLocked = DEFAULT_LOCKED_ROWS[activeShow.screen] || [];
-      const docId = getShowDocId(activeShow.dateKey, activeShow.screen, activeShow.time);
-      const showRef = db.collection('shows').doc(docId);
-      const seatIds = selectedSeats.map(s => s.id);
-      const seatLabels = selectedSeats.map(s => s.label);
+      seatsText.textContent = selectedSeats.map(s => s.code).join(", ");
       const total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
-      const ticketId = "SHZ-" + Math.floor(100000 + Math.random() * 900000);
-
-      try {
-        await db.runTransaction(async (transaction) => {
-          const snap = await transaction.get(showRef);
-          const data = snap.exists ? snap.data() : { bookedSeats: [], lockedSeats: [], lockedRows: fallbackLocked };
-          const existingBooked = new Set(data.bookedSeats || []);
-          const existingLocked = new Set(data.lockedSeats || []);
-          const existingLockedRows = new Set(data.lockedRows || fallbackLocked);
-
-          for (const s of seatIds) {
-            const rowPrefix = s.split('-')[0];
-            if (existingBooked.has(s) || existingLocked.has(s) || existingLockedRows.has(rowPrefix) || s.startsWith("BOX")) {
-              throw new Error(`Seat ${s} is unavailable or locked!`);
-            }
-          }
-
-          const updatedBooked = Array.from(new Set([...existingBooked, ...seatIds]));
-          transaction.set(showRef, {
-            movieName: activeShow.movieTitle,
-            showDate: activeShow.dateKey,
-            screen: activeShow.screen,
-            showTime: activeShow.time,
-            bookedSeats: updatedBooked,
-            lockedRows: Array.from(existingLockedRows),
-            lockedSeats: Array.from(existingLocked)
-          }, { merge: true });
-        });
-
-        const bookingRecord = {
-          ticketId,
-          movieName: activeShow.movieTitle,
-          showDate: activeShow.dateKey,
-          screen: LAYOUTS[activeShow.screen].name,
-          screenKey: activeShow.screen,
-          showTime: activeShow.time,
-          seats: seatLabels,
-          totalAmount: total,
-          utr,
-          customerName: custName,
-          customerEmail: custEmail,
-          googleSignedIn: Boolean(currentUser),
-          status: "PENDING_VERIFY",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-
-        await db.collection('bookings').doc(ticketId).set(bookingRecord);
-
-        await db.collection('mail').add({
-          to: custEmail,
-          message: {
-            subject: `Your M-Ticket (${ticketId}) — ${bookingRecord.screen}`,
-            text: `Ticket ID: ${ticketId}\nMovie: ${bookingRecord.movieName}\nDate & Time: ${bookingRecord.showDate} | ${bookingRecord.showTime}\nScreen: ${bookingRecord.screen}\nSeats: ${seatLabels.join(', ')}\nAmount: ₹${total}\nUTR: ${utr}`
-          }
-        }).catch(() => {});
-
-        saveLocalBooking(bookingRecord);
-
-        closePaymentModal();
-        showDigitalTicket(bookingRecord);
-        selectedSeats = [];
-        updateSummaryAndCheckout();
-      } catch (err) {
-        alert(err.message || "Booking failed. Please try again.");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "I Have Paid — Generate Ticket";
-      }
+      totalText.textContent = `₹${total}`;
+      btn.disabled = false;
     }
 
-    function saveLocalBooking(rec) {
-      const list = JSON.parse(localStorage.getItem('shafaz_my_bookings') || '[]');
-      list.unshift({
-        ticketId: rec.ticketId,
-        movieName: rec.movieName,
-        showDate: rec.showDate,
-        screen: rec.screen,
-        screenKey: rec.screenKey,
-        showTime: rec.showTime,
-        seats: rec.seats,
-        totalAmount: rec.totalAmount,
-        utr: rec.utr,
-        customerEmail: rec.customerEmail || ""
-      });
-      localStorage.setItem('shafaz_my_bookings', JSON.stringify(list.slice(0, 25)));
+    function subscribeToActiveShow() {
+      // Hook up real-time seat status listener here if needed
     }
 
-    function renderMyBookings() {
-      const container = document.getElementById('myBookingsList');
-      const list = JSON.parse(localStorage.getItem('shafaz_my_bookings') || '[]');
-      if (list.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 py-6 text-center">No bookings found on this device yet.</p>`;
-        return;
-      }
-      container.innerHTML = '';
-      list.forEach(item => {
-        const card = document.createElement('div');
-        card.className = "border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap bg-slate-50/60";
-        card.innerHTML = `
-          <div>
-            <div class="text-xs font-mono font-bold text-[#580c1f]">${item.ticketId} • ${item.screen}</div>
-            <div class="text-sm font-extrabold text-slate-900 mt-0.5">${item.movieName}</div>
-            <div class="text-xs text-slate-600 mt-0.5">${item.showDate} • ${item.showTime} • Seats: <b>${item.seats.join(', ')}</b></div>
-            ${item.customerEmail ? `<div class="text-[11px] text-slate-500 mt-0.5">✉️ ${item.customerEmail}</div>` : ""}
-          </div>
-          <div class="text-right">
-            <div class="text-base font-black text-slate-900">₹${item.totalAmount}</div>
-            <button onclick='showDigitalTicket(${JSON.stringify(item)})' class="mt-1 px-3 py-1.5 rounded-lg bg-[#580c1f] text-white text-xs font-bold">
-              View QR Ticket
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
+    function handleCheckout() {
+      if (!selectedSeats.length) return;
+      const total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
+      alert(`Selected: ${selectedSeats.map(s => s.code).join(", ")} | Total: ₹${total}`);
     }
 
-    function showDigitalTicket(rec) {
-      lastGeneratedTicket = rec;
-      document.getElementById('tktScreen').textContent = rec.screen;
-      document.getElementById('tktMovie').textContent = `${rec.movieName} • ${rec.showDate} (${rec.showTime})`;
-      document.getElementById('tktId').textContent = rec.ticketId;
-      document.getElementById('tktEmail').textContent = rec.customerEmail || "Not provided";
-      document.getElementById('tktSeats').textContent = rec.seats.join(', ');
-      document.getElementById('tktAmount').textContent = `₹${rec.totalAmount}`;
-      document.getElementById('tktUtr').textContent = rec.utr;
-
-      const qrBox = document.getElementById('ticketQrBox');
-      qrBox.innerHTML = '';
-      new QRCode(qrBox, {
-        text: JSON.stringify({
-          ticketId: rec.ticketId,
-          date: rec.showDate,
-          screen: rec.screenKey,
-          showTime: rec.showTime,
-          seats: rec.seats
-        }),
-        width: 132,
-        height: 132
-      });
-
-      document.getElementById('ticketModal').classList.remove('hidden');
+    function openMyBookingsModal() {
+      alert("My Bookings view can be connected to your saved bookings.");
     }
 
-    function sendTicketViaMailApp() {
-      if (!lastGeneratedTicket) return;
-      const t = lastGeneratedTicket;
-      const to = encodeURIComponent(t.customerEmail || "");
-      const subject = encodeURIComponent(`M-Ticket ${t.ticketId} — ${t.screen}`);
-      const body = encodeURIComponent(
-        `Ticket ID: ${t.ticketId}\n` +
-        `Movie: ${t.movieName}\n` +
-        `Date & Time: ${t.showDate} | ${t.showTime}\n` +
-        `Screen: ${t.screen}\n` +
-        `Seats: ${t.seats.join(', ')}\n` +
-        `Amount: ₹${t.totalAmount}\n` +
-        `UPI Ref: ${t.utr}`
-      );
-      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
-    }
-
-    function closeTicketModal() {
-      document.getElementById('ticketModal').classList.add('hidden');
-    }
-
-    // Initialize
-    restoreSavedGoogleUser();
-    listenToSiteSettings();
-    renderDateStrip();
+    renderDateTabs();
     renderMoviesList();
   </script>
 </body>
