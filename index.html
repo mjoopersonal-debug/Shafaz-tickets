@@ -519,7 +519,7 @@
             isSofa: true,
             alignLeft: false,
             rows: [
-              { label: "S", left: [], center: range(1, 21), right: [] }
+              { label: "S", left: [], center: range(6, 20), right: [] }
             ]
           },
           {
@@ -532,7 +532,7 @@
                 return {
                   label: r,
                   left: [1, 2, 3, 4, null],
-                  center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, null],
+                  center: range(6, 20),
                   right: [17, 18, 19, 20, 21, null]
                 };
               }
@@ -540,14 +540,14 @@
                 return {
                   label: r,
                   left: [1, 2, 3, null, null],
-                  center: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, null],
+                  center: range(6, 20),
                   right: [16, 17, 18, 19, null, null]
                 };
               }
               return {
                 label: r,
                 left: [1, 2, 3, 4, 5],
-                center: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, null],
+                center: range(6, 20),
                 right: [18, 19, 20, 21, 22, 23]
               };
             })
@@ -589,7 +589,7 @@
               return {
                 label: r,
                 left: range(1, 5),
-                center: range(6, 16),
+                center: range(6, 20),
                 stepsGap: true,
                 right: range(17, 25)
               };
