@@ -60,8 +60,8 @@
     }
     /* Centered 3D Screen Panel matching reference image */
     .cinema-screen-box {
-      width: 390px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 460px;
       height: 44px;
       margin: 0 auto;
       background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 70%, #93c5fd 100%);
@@ -197,16 +197,13 @@
         <div class="overflow-x-auto py-4 px-2">
           <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
 
-          <!-- Centered Screen aligned to Center Section width (both theatres) -->
-          <div class="mt-12 mb-2 w-full flex justify-center">
-            <div class="flex items-center gap-2">
-              <span class="w-7 shrink-0"></span>
-              <div id="screenAlignmentWrapper" class="flex justify-center">
-                <div class="text-center">
-                  <div class="cinema-screen-box"></div>
-                  <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
-                </div>
-              </div>
+         <!-- Centered Screen Block -->
+          <div class="mt-12 mb-2 w-full flex flex-col items-center justify-center">
+            <div class="w-[340px] sm:w-[460px] text-center">
+              <div class="cinema-screen-box"></div>
+              <p class="text-sm font-semibold text-slate-600 mt-4">All eyes this way please</p>
+            </div>
+          </div>
               <span class="w-7 ml-1 shrink-0"></span>
             </div>
           </div>
