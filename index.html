@@ -1001,6 +1001,7 @@
       if (!wrap || !activeShow) return;
 
       const isLaser = activeShow.screen === 'shafaz';
+      const aisleClass = isLaser ? "w-12" : "w-6";
       // Grand 4K center (6-17 = 12 seats: 12*26 + 11*4 = 356px)
       // 4K RGB Laser 7.1 center (6-20 = 15 seats: 15*26 + 14*4 = 446px)
       const screenWidthPx = isLaser ? 446 : 356;
@@ -1014,7 +1015,7 @@
           <span class="seat-spacer"></span>
           <span class="seat-spacer"></span>
         </div>
-        <span class="w-12 inline-block shrink-0"></span>
+        <span class="${aisleClass} inline-block shrink-0"></span>
 
         <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="shrink-0 text-center">
           <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="cinema-screen-box"></div>
@@ -1028,6 +1029,7 @@
       const container = document.getElementById('seatMapContainer');
       container.innerHTML = '';
       const layout = LAYOUTS[activeShow.screen];
+      const aisleWidthClass = activeShow.screen === 'grand_4k' ? "w-6" : "w-12";
 
       layout.sections.forEach(sec => {
         const secHeader = document.createElement('div');
@@ -1053,7 +1055,7 @@
 
           if (row.left.length > 0 && row.center.length > 0) {
             const aisle1 = document.createElement('span');
-            aisle1.className = "w-12 inline-block shrink-0";
+            aisle1.className = `${aisleWidthClass} inline-block shrink-0`;
             rowDiv.appendChild(aisle1);
           }
 
@@ -1063,7 +1065,7 @@
 
           if (row.stepsGap || (row.center.length > 0 && row.right.length > 0)) {
             const aisle2 = document.createElement('span');
-            aisle2.className = "w-12 inline-block shrink-0";
+            aisle2.className = `${aisleWidthClass} inline-block shrink-0`;
             rowDiv.appendChild(aisle2);
           }
           if (row.right.length > 0) {
