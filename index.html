@@ -121,12 +121,23 @@
 
         <button id="googleSignInBtn" onclick="signInWithGoogle()"
           class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
-          <span class="font-black text-blue-600">G</span>
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-9.37z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.23 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.26C.46 8.22 0 10.05 0 12s.46 3.78 1.26 5.38l4.02-3.1z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.23 2.7 1.26 6.62l4.02 3.1c.95-2.85 3.6-4.97 6.72-4.97z"/>
+          </svg>
           <span id="googleBtnText">Sign in with Google</span>
         </button>
 
-        <div id="userAvatarBadge" class="hidden w-8 h-8 rounded-full bg-[#580c1f] text-white items-center justify-center text-xs font-bold" title="">
-          U
+        <div id="userAccountControls" class="hidden items-center gap-1.5">
+          <div id="userAvatarBadge" class="w-8 h-8 rounded-full bg-[#580c1f] text-white flex items-center justify-center text-xs font-bold" title="">
+            U
+          </div>
+          <button onclick="signOutGoogleUser()"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold transition">
+            Sign out
+          </button>
         </div>
       </div>
     </div>
@@ -417,7 +428,6 @@
       { key: "2026-12-07", label: "Mon, 07 Dec", day: "MON", num: "07", mon: "DEC" }
     ];
 
-    // Recognizes theatre by screenLabel: "4K" => Shafaz Grand 4K, "4K RGB LASER 7.1" => Shafaz 4K RGB Laser
     const MOVIES = [
       {
         title: "Kalki 2898 AD",
@@ -602,51 +612,109 @@
     let lockedRowsSet = new Set();
     let unsubscribeShow = null;
 
-    function signInWithGoogle() {
+    function buildGoogleProvider() {
       const provider = new firebase.auth.GoogleAuthProvider();
-      auth.signInWithPopup(provider).then((res) => {
-        applySignedInUser(res.user);
-      }).catch((err) => {
-        const manualEmail = prompt("Enter your Google / Gmail address to link tickets:", currentUser?.email || "");
-        if (manualEmail && manualEmail.includes("@")) {
-          applySignedInUser({
-            displayName: manualEmail.split("@")[0],
-            email: manualEmail.trim()
-          });
-        } else if (err && err.code !== "auth/popup-closed-by-user") {
-          alert("Enable Google Sign-In in Firebase Console -> Authentication -> Sign-in method.");
+      provider.setCustomParameters({ prompt: "select_account" });
+      return provider;
+    }
+
+    async function signInWithGoogle() {
+      const btn = document.getElementById("googleSignInBtn");
+      const btnText = document.getElementById("googleBtnText");
+      const originalText = btnText.textContent;
+      btn.disabled = true;
+      btnText.textContent = "Signing in...";
+
+      try {
+        const provider = buildGoogleProvider();
+        const res = await auth.signInWithPopup(provider);
+        if (res && res.user) {
+          applySignedInUser(res.user);
         }
-      });
+      } catch (err) {
+        if (err && err.code === "auth/popup-closed-by-user") {
+          return;
+        }
+        if (
+          err &&
+          (err.code === "auth/popup-blocked" ||
+            err.code === "auth/operation-not-supported-in-this-environment")
+        ) {
+          await auth.signInWithRedirect(buildGoogleProvider());
+          return;
+        }
+        const msg = (err && err.message) ? err.message : "Could not complete Google Sign-In.";
+        alert(`Google Sign-In failed: ${msg}\n\nMake sure Google Sign-In is Enabled in Firebase Console and your domain is added to Authorized domains.`);
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = currentUser ? currentUser.name : originalText;
+      }
+    }
+
+    async function signOutGoogleUser() {
+      try {
+        await auth.signOut();
+      } catch (_) {}
+      currentUser = null;
+      localStorage.removeItem("shafaz_google_user");
+      document.getElementById("googleSignInBtn").classList.remove("hidden");
+      document.getElementById("googleBtnText").textContent = "Sign in with Google";
+      const accountControls = document.getElementById("userAccountControls");
+      accountControls.classList.add("hidden");
+      accountControls.classList.remove("flex");
+      document.getElementById("bookingsUserSub").textContent = "Tickets booked on this device";
+      if (!document.getElementById("myBookingsView").classList.contains("hidden")) {
+        renderMyBookings();
+      }
     }
 
     function applySignedInUser(user) {
-      if (!user) return;
+      if (!user || !user.email) return;
       currentUser = {
+        uid: user.uid || "",
         name: user.displayName || user.email.split("@")[0],
         email: user.email
       };
       localStorage.setItem("shafaz_google_user", JSON.stringify(currentUser));
-      document.getElementById("googleBtnText").textContent = currentUser.name;
+
+      document.getElementById("googleSignInBtn").classList.add("hidden");
+      const accountControls = document.getElementById("userAccountControls");
+      accountControls.classList.remove("hidden");
+      accountControls.classList.add("flex");
+
       const avatar = document.getElementById("userAvatarBadge");
       avatar.textContent = (currentUser.name[0] || "U").toUpperCase();
       avatar.title = `${currentUser.name} (${currentUser.email})`;
-      avatar.classList.remove("hidden");
-      avatar.classList.add("flex");
 
       const emailInput = document.getElementById("custEmail");
-      if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
+      if (emailInput) emailInput.value = currentUser.email;
 
       const nameInput = document.getElementById("custName");
       if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
 
       document.getElementById("bookingsUserSub").textContent = `Signed in as ${currentUser.email}`;
+      if (!document.getElementById("myBookingsView").classList.contains("hidden")) {
+        renderMyBookings();
+      }
     }
 
-    function restoreSavedGoogleUser() {
-      try {
-        const saved = JSON.parse(localStorage.getItem("shafaz_google_user") || "null");
-        if (saved && saved.email) applySignedInUser(saved);
-      } catch (_) {}
+    function initGoogleAuthListener() {
+      auth.getRedirectResult().then((res) => {
+        if (res && res.user) applySignedInUser(res.user);
+      }).catch(() => {});
+
+      auth.onAuthStateChanged((user) => {
+        if (user && user.email) {
+          applySignedInUser(user);
+        } else {
+          try {
+            const saved = JSON.parse(localStorage.getItem("shafaz_google_user") || "null");
+            if (saved && saved.email && saved.uid) {
+              applySignedInUser(saved);
+            }
+          } catch (_) {}
+        }
+      });
     }
 
     function getShowDocId(dateKey, screenKey, timeStr) {
@@ -1154,7 +1222,7 @@
       document.getElementById('modalAmount').textContent = `₹${total}`;
       document.getElementById('upiIdText').textContent = THEATRE_UPI_ID;
 
-      if (currentUser?.email && !document.getElementById('custEmail').value) {
+      if (currentUser?.email) {
         document.getElementById('custEmail').value = currentUser.email;
       }
 
@@ -1238,6 +1306,7 @@
           utr,
           customerName: custName,
           customerEmail: custEmail,
+          userId: currentUser?.uid || "",
           googleSignedIn: Boolean(currentUser),
           status: "PENDING_VERIFY",
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -1284,11 +1353,9 @@
       localStorage.setItem('shafaz_my_bookings', JSON.stringify(list.slice(0, 25)));
     }
 
-    function renderMyBookings() {
-      const container = document.getElementById('myBookingsList');
-      const list = JSON.parse(localStorage.getItem('shafaz_my_bookings') || '[]');
-      if (list.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 py-6 text-center">No bookings found on this device yet.</p>`;
+    function renderBookingCards(container, list) {
+      if (!list || list.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 py-6 text-center">No bookings found yet.</p>`;
         return;
       }
       container.innerHTML = '';
@@ -1299,7 +1366,7 @@
           <div>
             <div class="text-xs font-mono font-bold text-[#580c1f]">${item.ticketId} • ${item.screen}</div>
             <div class="text-sm font-extrabold text-slate-900 mt-0.5">${item.movieName}</div>
-            <div class="text-xs text-slate-600 mt-0.5">${item.showDate} • ${item.showTime} • Seats: <b>${item.seats.join(', ')}</b></div>
+            <div class="text-xs text-slate-600 mt-0.5">${item.showDate} • ${item.showTime} • Seats: <b>${(item.seats || []).join(', ')}</b></div>
             ${item.customerEmail ? `<div class="text-[11px] text-slate-500 mt-0.5">✉️ ${item.customerEmail}</div>` : ""}
           </div>
           <div class="text-right">
@@ -1311,6 +1378,46 @@
         `;
         container.appendChild(card);
       });
+    }
+
+    async function renderMyBookings() {
+      const container = document.getElementById('myBookingsList');
+      const localList = JSON.parse(localStorage.getItem('shafaz_my_bookings') || '[]');
+      renderBookingCards(container, localList);
+
+      if (currentUser && currentUser.email) {
+        try {
+          const snap = await db.collection('bookings')
+            .where('customerEmail', '==', currentUser.email)
+            .limit(25)
+            .get();
+
+          if (!snap.empty) {
+            const cloudList = [];
+            snap.forEach(doc => {
+              const d = doc.data();
+              cloudList.push({
+                ticketId: d.ticketId || doc.id,
+                movieName: d.movieName,
+                showDate: d.showDate,
+                screen: d.screen,
+                screenKey: d.screenKey,
+                showTime: d.showTime,
+                seats: d.seats || [],
+                totalAmount: d.totalAmount,
+                utr: d.utr,
+                customerEmail: d.customerEmail || ""
+              });
+            });
+
+            const mergedMap = new Map();
+            [...cloudList, ...localList].forEach(item => {
+              mergedMap.set(item.ticketId, item);
+            });
+            renderBookingCards(container, Array.from(mergedMap.values()));
+          }
+        } catch (_) {}
+      }
     }
 
     function showDigitalTicket(rec) {
@@ -1362,7 +1469,7 @@
     }
 
     // Initialize
-    restoreSavedGoogleUser();
+    initGoogleAuthListener();
     listenToSiteSettings();
     renderDateStrip();
     renderMoviesList();
