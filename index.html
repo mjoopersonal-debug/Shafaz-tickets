@@ -519,7 +519,7 @@
             isSofa: true,
             alignLeft: false,
             rows: [
-              { label: "S", left: [], center: range(6, 20), right: [] }
+              { label: "S", left: [], center: range(1, 21), right: [] }
             ]
           },
           {
@@ -532,7 +532,7 @@
                 return {
                   label: r,
                   left: [1, 2, 3, 4, null],
-                  center: range(6, 20),
+                  center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, null],
                   right: [17, 18, 19, 20, 21, null]
                 };
               }
@@ -540,14 +540,14 @@
                 return {
                   label: r,
                   left: [1, 2, 3, null, null],
-                  center: range(6, 20),
+                  center: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, null],
                   right: [16, 17, 18, 19, null, null]
                 };
               }
               return {
                 label: r,
                 left: [1, 2, 3, 4, 5],
-                center: range(6, 20),
+                center: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, null],
                 right: [18, 19, 20, 21, 22, 23]
               };
             })
@@ -591,14 +591,13 @@
                 left: range(1, 5),
                 center: range(6, 20),
                 stepsGap: true,
-                right: range(17, 25)
+                right: range(21, 25)
               };
             })
           }
         ]
       }
     };
-
     const DEFAULT_LOCKED_ROWS = {
       grand_4k: ['H'],
       shafaz: ['AF']
@@ -1043,10 +1042,10 @@
           const isRowLocked = lockedRowsSet.has(row.label);
 
           const leftLbl = document.createElement('span');
-          leftLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
+          leftLbl.className = "w-9 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
-
+          
           if (row.left.length > 0) {
             rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
           }
