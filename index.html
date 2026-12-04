@@ -7,11 +7,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    :root {
-      --maroon: #580c1f;
-      --maroon-dark: #3e0715;
-      --maroon-soft: #fdf2f4;
-    }
     body {
       background-color: #f4f5f7;
       color: #1e293b;
@@ -22,9 +17,16 @@
       clip-path: polygon(0 0, 100% 0, 86% 100%, 0% 100%);
     }
     .seat {
-      width: 28px; height: 28px; font-size: 11px; border-radius: 6px;
+      width: 26px; height: 26px; font-size: 10.5px; border-radius: 5px;
       display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: all 0.14s ease; user-select: none; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease; user-select: none; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .seat-spacer {
+      width: 26px; height: 26px; display: inline-block; flex-shrink: 0;
+    }
+    .seat-sofa-spacer {
+      width: 30px; height: 28px; display: inline-block; flex-shrink: 0;
     }
     .seat-available {
       background: #ffffff;
@@ -40,7 +42,6 @@
       background: #580c1f;
       border: 1.5px solid #580c1f;
       color: #ffffff;
-      box-shadow: 0 2px 6px rgba(88, 12, 31, 0.3);
     }
     .seat-booked {
       background: #cbd5e1;
@@ -50,37 +51,35 @@
     }
     .seat-locked {
       background: #fee2e2;
-      border: 1.5px solid #fca5a5;
+      border: 1.5px solid #f87171;
       color: #b91c1c;
       cursor: not-allowed;
     }
     .seat-sofa {
-      width: 32px; height: 30px; border-radius: 7px;
+      width: 30px; height: 28px; border-radius: 6px;
     }
     .screen-curve {
-      width: 72%;
+      width: 75%;
       height: 22px;
       margin: 0 auto;
-      background: linear-gradient(to bottom, #cbd5e1 0%, #e2e8f0 45%, transparent 100%);
-      clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
-      border-top: 3px solid #94a3b8;
+      background: linear-gradient(to bottom, #cbd5e1 0%, #e2e8f0 50%, transparent 100%);
+      clip-path: polygon(3% 0%, 97% 0%, 100% 100%, 0% 100%);
+      border-top: 3px solid #64748b;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
 </head>
 <body class="min-h-screen pb-24 lg:pb-10">
 
-  <!-- Top Navigation Header (Photo style) -->
+  <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl mx-auto flex items-center justify-between pr-3 sm:pr-6">
-      <div class="flex items-center gap-4 sm:gap-7">
-        <!-- Maroon Brand Badge -->
+      <div class="flex items-center gap-3 sm:gap-6">
         <div onclick="switchMainTab('movies')" class="brand-ribbon text-white pl-4 sm:pl-6 pr-8 py-2.5 cursor-pointer select-none">
           <div class="text-base sm:text-xl font-black tracking-wider leading-none">SHAFAZ</div>
           <div class="text-[10px] sm:text-xs font-bold tracking-[0.22em] text-rose-200 mt-0.5">GRAND</div>
         </div>
 
-        <!-- Nav Links -->
         <nav class="flex items-center gap-4 sm:gap-6 text-sm font-semibold">
           <button id="navMoviesBtn" onclick="switchMainTab('movies')"
             class="flex items-center gap-1.5 py-3 border-b-2 border-[#580c1f] text-[#580c1f]">
@@ -96,7 +95,6 @@
         </nav>
       </div>
 
-      <!-- Right Status Pill -->
       <div class="flex items-center gap-2">
         <span id="geoBadge" class="hidden sm:inline-block text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
           Checking GPS...
@@ -130,93 +128,77 @@
         📍 North Paravoor • Self-Service QR
       </div>
     </div>
-
     <div id="moviesListContainer" class="space-y-3.5"></div>
   </section>
 
-  <!-- TAB 1B: BOOKING WORKSPACE (Seat Map + Right Booking Summary) -->
-  <section id="bookingWorkspaceView" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-5">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <!-- TAB 1B: BOOKING WORKSPACE -->
+  <section id="bookingWorkspaceView" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-4">
+    <!-- Top Back Bar -->
+    <div class="mb-3 flex items-center justify-between">
+      <button onclick="backToMoviesList()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold shadow-sm">
+        <span>←</span>
+        <span>Back to Shows</span>
+      </button>
+      <button onclick="openSeatCountModal(selectedSeatCount, true)"
+        class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#580c1f] border border-rose-200 text-xs font-bold">
+        🎟️ <span id="wsTicketCountText">2</span> Seats
+      </button>
+    </div>
 
-      <!-- Left / Main Seat Map Card (8 cols) -->
-      <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
-        <!-- Movie Header Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Seat Map Card (8 cols) -->
+      <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <!-- Movie Header -->
         <div class="flex items-start gap-3.5 pb-4 border-b border-slate-100">
-          <div id="moviePosterBadge" class="w-14 h-16 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex flex-col items-center justify-center shrink-0 shadow">
-            <span class="text-[10px] font-bold tracking-widest opacity-80">4K</span>
-            <span id="posterShortCode" class="text-base font-black">SHZ</span>
+          <div class="w-12 h-14 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex flex-col items-center justify-center shrink-0 shadow">
+            <span class="text-[9px] font-bold tracking-widest opacity-80">4K</span>
+            <span id="posterShortCode" class="text-sm font-black">SHZ</span>
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <h2 id="wsMovieTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">Movie Name</h2>
-              <button onclick="backToMoviesList()" class="text-xs font-semibold text-[#580c1f] hover:underline shrink-0">
-                ← All Shows
-              </button>
-            </div>
-            <p id="wsMovieMeta" class="text-xs text-slate-500 mt-0.5">Malayalam • 2D</p>
+            <h2 id="wsMovieTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Movie Name</h2>
+            <p id="wsMovieMeta" class="text-xs text-slate-500">Malayalam • 2D</p>
 
-            <!-- Date, Time, Screen Dropdowns -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-3 text-xs font-semibold text-slate-700">
+            <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs font-semibold text-slate-700">
               <select id="wsDateSelect" onchange="onWorkspaceFilterChange()"
-                class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]">
-              </select>
-
+                class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]"></select>
               <select id="wsTimeSelect" onchange="onWorkspaceFilterChange()"
-                class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]">
-              </select>
-
+                class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]"></select>
               <select id="wsScreenSelect" onchange="onWorkspaceFilterChange()"
-                class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]">
+                class="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:border-[#580c1f]">
                 <option value="grand_4k">Shafaz Grand 4K</option>
                 <option value="shafaz">Shafaz 4K RGB Laser</option>
               </select>
-
-              <button onclick="openSeatCountModal(selectedSeatCount, true)"
-                class="ml-auto px-2.5 py-1.5 rounded-lg bg-rose-50 text-[#580c1f] border border-rose-200 hover:bg-rose-100">
-                🎟️ <span id="wsTicketCountText">2</span> Seats
-              </button>
             </div>
           </div>
         </div>
 
-        <!-- Screen Indicator -->
-        <div class="my-5 text-center">
-          <div class="screen-curve"></div>
-          <p class="text-[11px] font-bold tracking-[0.28em] text-slate-400 uppercase mt-1">SCREEN</p>
+        <!-- Seat Map Scrollable Area (No corner cut-off) -->
+        <div class="overflow-x-auto py-4 px-2">
+          <div id="seatMapContainer" class="w-max min-w-full flex flex-col"></div>
+
+          <!-- SCREEN at bottom after last row (10m visual gap) -->
+          <div class="mt-12 mb-2 text-center w-full">
+            <div class="screen-curve"></div>
+            <p class="text-[11px] font-extrabold tracking-[0.28em] text-slate-500 uppercase mt-1.5">SCREEN</p>
+          </div>
         </div>
 
-        <!-- Seat Map Container -->
-        <div class="overflow-x-auto no-scrollbar pb-2">
-          <div id="seatMapContainer" class="min-w-[740px] flex flex-col items-center"></div>
-        </div>
-
-        <!-- Legend (Photo style) -->
-        <div class="flex items-center justify-center gap-6 pt-5 mt-5 border-t border-slate-100 text-xs font-medium text-slate-600">
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span>
-            <span>Available</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-[#580c1f] inline-block"></span>
-            <span>Selected</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-slate-300 inline-block"></span>
-            <span>Sold</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-red-100 border border-red-300 inline-block"></span>
-            <span>Locked</span>
-          </div>
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center justify-center gap-5 pt-4 mt-2 border-t border-slate-100 text-xs font-medium text-slate-600">
+          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span> Available</div>
+          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-[#580c1f] inline-block"></span> Selected</div>
+          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-slate-300 inline-block"></span> Sold</div>
+          <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-red-100 border border-red-400 inline-block"></span> Locked</div>
         </div>
       </div>
 
-      <!-- Right Booking Summary Card (4 cols - Photo style) -->
+      <!-- Right Booking Summary Card (4 cols) -->
       <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm lg:sticky lg:top-20">
         <h3 class="text-base font-extrabold text-slate-900 mb-4">Booking Summary</h3>
 
         <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-          <div class="w-12 h-14 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex items-center justify-center font-black text-xs shrink-0">
+          <div class="w-11 h-13 rounded-xl bg-gradient-to-br from-[#580c1f] to-[#9f1239] text-white flex items-center justify-center font-black text-xs shrink-0 py-2.5">
             4K
           </div>
           <div class="min-w-0">
@@ -227,15 +209,15 @@
 
         <div class="py-4 space-y-3 text-xs border-b border-slate-100">
           <div class="flex items-center justify-between">
-            <span class="text-slate-500 flex items-center gap-1.5">📅 <span id="sumDateText">Today, 04 Dec</span></span>
+            <span class="text-slate-500">📅 <span id="sumDateText">Today, 04 Dec</span></span>
             <span id="sumTimeText" class="font-bold text-slate-800">07:00 PM</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-500 flex items-center gap-1.5">🖥️ Screen</span>
+            <span class="text-slate-500">🖥️ Screen</span>
             <span id="sumScreenText" class="font-bold text-slate-800">Shafaz Grand 4K</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-500 flex items-center gap-1.5">💺 Seats</span>
+            <span class="text-slate-500">💺 Seats</span>
             <span id="sumSeatsText" class="font-bold text-[#580c1f]">None selected</span>
           </div>
         </div>
@@ -246,12 +228,11 @@
         </div>
 
         <button id="checkoutBtn" onclick="openPaymentModal()" disabled
-          class="w-full py-3.5 rounded-xl bg-[#580c1f] hover:bg-[#3e0715] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+          class="w-full py-3.5 rounded-xl bg-[#580c1f] hover:bg-[#3e0715] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-sm transition flex items-center justify-center gap-2">
           <span>Proceed to Checkout</span>
           <span>›</span>
         </button>
       </aside>
-
     </div>
   </section>
 
@@ -271,7 +252,7 @@
     </div>
   </section>
 
-  <!-- Mobile Sticky Bottom Checkout Bar -->
+  <!-- Mobile Bottom Checkout Bar -->
   <div id="mobileCheckoutBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-4 py-3 shadow-lg">
     <div class="flex items-center justify-between gap-3">
       <div>
@@ -459,6 +440,7 @@
 
     const range = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
+    // Fixed column slots ensure 1 is always under 1, 2 under 2, 3 under 3, etc.
     const LAYOUTS = {
       grand_4k: {
         name: "Shafaz Grand 4K",
@@ -483,9 +465,19 @@
             alignLeft: false,
             rows: ["A","B","C","D","E","F","G","H","J","K","L","M","N","P"].map(r => {
               if (r === "B" || r === "G" || r === "H") {
-                return { label: r, left: range(1, 4), center: range(5, 16), right: range(17, 21) };
+                return {
+                  label: r,
+                  left: [1, 2, 3, 4, null],
+                  center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, null],
+                  right: [17, 18, 19, 20, 21, null]
+                };
               }
-              return { label: r, left: range(1, 5), center: range(6, 17), right: range(18, 23) };
+              return {
+                label: r,
+                left: [1, 2, 3, 4, 5],
+                center: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, null],
+                right: [18, 19, 20, 21, 22, 23]
+              };
             })
           }
         ]
@@ -493,22 +485,24 @@
       shafaz: {
         name: "Shafaz 4K RGB Laser",
         classes: [
-          { label: "BOX (15 SEATS)", price: 180 },
+          { label: "BOX (LOCKED)", price: 220 },
           { label: "BROWN SQUARE", price: 120 }
         ],
         sections: [
           {
-            // Box: Top-Left starting at A; Row 1 = 1..8, Row 2 = 1..7 (Total 15 seats)
-            title: "₹180 BOX (TOP LEFT • 15 SEATS)",
-            price: 180,
+            // Box at top-left, rate ₹220, locked by default (1..8 top, 1..7 below = 15 seats)
+            title: "₹220 BOX (TOP LEFT • LOCKED)",
+            price: 220,
             isSofa: true,
             alignLeft: true,
+            defaultLocked: true,
             rows: [
-              { label: "A", left: range(1, 8), center: [], right: [] },
-              { label: "", left: range(1, 7), center: [], right: [], seatPrefix: "BOX2" }
+              { label: "BOX", left: range(1, 8), center: [], right: [], seatPrefix: "BOX1" },
+              { label: "BOX", left: [...range(1, 7), null], center: [], right: [], seatPrefix: "BOX2" }
             ]
           },
           {
+            // Steps between 5-6 and 16-17
             title: "₹120 BROWN SQUARE",
             price: 120,
             isSofa: false,
@@ -516,8 +510,9 @@
             rows: ["A","AB","AC","AD","AE","AF","AG","AH","AJ","AK","AL"].map(r => ({
               label: r,
               left: range(1, 5),
-              center: range(6, 20),
-              right: range(21, 25)
+              center: range(6, 16),
+              stepsGap: true,
+              right: range(17, 25)
             }))
           }
         ]
@@ -862,6 +857,47 @@
       });
     }
 
+    function renderSeatBlock(block, row, sec, isRowLocked, spacerClass) {
+      const wrap = document.createElement('div');
+      wrap.className = "flex items-center gap-1";
+      const prefix = row.seatPrefix || row.label;
+
+      block.forEach((num, idx) => {
+        if (num === null) {
+          const sp = document.createElement('span');
+          sp.className = spacerClass;
+          wrap.appendChild(sp);
+          return;
+        }
+
+        const seatId = `${prefix}-${num}`;
+        const displayLabel = row.seatPrefix ? `${row.label}${num}` : `${row.label}${num}`;
+        const isSeatLocked = lockedSeatsSet.has(seatId) || isRowLocked || Boolean(sec.defaultLocked);
+        const isBooked = bookedSeatsSet.has(seatId);
+        const isSelected = selectedSeats.some(s => s.id === seatId);
+
+        const seatEl = document.createElement('div');
+        seatEl.textContent = num;
+        seatEl.className = `seat ${sec.isSofa ? 'seat-sofa' : ''}`;
+
+        if (isBooked) {
+          seatEl.classList.add('seat-booked');
+        } else if (isSeatLocked) {
+          seatEl.classList.add('seat-locked');
+          seatEl.title = "Locked";
+        } else if (isSelected) {
+          seatEl.classList.add('seat-selected');
+          seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
+        } else {
+          seatEl.classList.add('seat-available');
+          seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
+        }
+        wrap.appendChild(seatEl);
+      });
+
+      return wrap;
+    }
+
     function renderSeatMap() {
       if (!activeShow) return;
       const container = document.getElementById('seatMapContainer');
@@ -870,55 +906,63 @@
 
       layout.sections.forEach(sec => {
         const secHeader = document.createElement('div');
-        secHeader.className = `w-full ${sec.alignLeft ? 'text-left pl-2' : 'text-center'} text-[11px] font-bold text-slate-400 tracking-wider uppercase my-3 pb-1 border-b border-slate-100`;
+        secHeader.className = `w-full ${sec.alignLeft ? 'text-left pl-1' : 'text-center'} text-[11px] font-bold text-slate-400 tracking-wider uppercase mt-3 mb-2 pb-1 border-b border-slate-100`;
         secHeader.textContent = sec.title;
         container.appendChild(secHeader);
 
-        sec.rows.forEach((row, rIdx) => {
+        sec.rows.forEach(row => {
           const rowDiv = document.createElement('div');
-          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-2' : 'justify-center'} gap-3 my-1`;
+          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-center'} gap-2 my-1`;
 
-          const rowLabel = document.createElement('span');
-          rowLabel.className = "w-10 text-right text-xs font-bold text-slate-500 mr-1 select-none";
-          rowLabel.textContent = row.label;
-          rowDiv.appendChild(rowLabel);
+          const spacerClass = sec.isSofa ? 'seat-sofa-spacer' : 'seat-spacer';
+          const isRowLocked = lockedRowsSet.has(row.label);
 
-          const prefix = row.seatPrefix || (row.label || `R${rIdx}`);
+          // Left Row Label
+          const leftLbl = document.createElement('span');
+          leftLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0";
+          leftLbl.textContent = row.label;
+          rowDiv.appendChild(leftLbl);
 
-          [row.left, row.center, row.right].forEach((block, bIdx) => {
-            const blockDiv = document.createElement('div');
-            blockDiv.className = "flex items-center gap-1.5";
-            if (bIdx === 1 && row.left.length > 0) blockDiv.classList.add("mx-4");
-            if (bIdx === 2 && row.right.length > 0) blockDiv.classList.add("ml-4");
+          // Left block
+          if (row.left.length > 0) {
+            rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
+          }
 
-            block.forEach(num => {
-              const seatId = `${prefix}-${num}`;
-              const displayLabel = row.label ? `${row.label}${num}` : `BOX ${num}`;
-              const isRowLocked = lockedRowsSet.has(row.label);
-              const isSeatLocked = lockedSeatsSet.has(seatId) || isRowLocked;
-              const isBooked = bookedSeatsSet.has(seatId);
-              const isSelected = selectedSeats.some(s => s.id === seatId);
+          // Steps / Aisle gap 1
+          if (row.left.length > 0 && row.center.length > 0) {
+            const aisle1 = document.createElement('span');
+            aisle1.className = "w-5 inline-block shrink-0";
+            rowDiv.appendChild(aisle1);
+          }
 
-              const seatEl = document.createElement('div');
-              seatEl.textContent = num;
-              seatEl.className = `seat ${sec.isSofa ? 'seat-sofa' : ''}`;
+          // Center block
+          if (row.center.length > 0) {
+            rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
+          }
 
-              if (isBooked) {
-                seatEl.classList.add('seat-booked');
-              } else if (isSeatLocked) {
-                seatEl.classList.add('seat-locked');
-                seatEl.title = "Locked / Booking Blocked";
-              } else if (isSelected) {
-                seatEl.classList.add('seat-selected');
-                seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
-              } else {
-                seatEl.classList.add('seat-available');
-                seatEl.onclick = () => toggleSeat(seatId, displayLabel, sec.price);
-              }
-              blockDiv.appendChild(seatEl);
-            });
-            rowDiv.appendChild(blockDiv);
-          });
+          // Extra Steps / Aisle gap (between 16 and 17 in Shafaz)
+          if (row.stepsGap) {
+            const stepsGap = document.createElement('span');
+            stepsGap.className = "w-5 inline-block shrink-0";
+            rowDiv.appendChild(stepsGap);
+          } else if (row.center.length > 0 && row.right.length > 0) {
+            const aisle2 = document.createElement('span');
+            aisle2.className = "w-5 inline-block shrink-0";
+            rowDiv.appendChild(aisle2);
+          }
+
+          // Right block
+          if (row.right.length > 0) {
+            rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
+          }
+
+          // Right Row Label (for full-width rows)
+          if (!sec.alignLeft) {
+            const rightLbl = document.createElement('span');
+            rightLbl.className = "w-7 text-center text-xs font-extrabold text-slate-500 select-none shrink-0 ml-1";
+            rightLbl.textContent = row.label;
+            rowDiv.appendChild(rightLbl);
+          }
 
           container.appendChild(rowDiv);
         });
@@ -947,9 +991,7 @@
 
       document.getElementById('sumSeatsText').textContent = seatsText;
       document.getElementById('sumTotalAmount').textContent = `₹${total}`;
-
-      const checkoutBtn = document.getElementById('checkoutBtn');
-      checkoutBtn.disabled = selectedSeats.length === 0;
+      document.getElementById('checkoutBtn').disabled = selectedSeats.length === 0;
 
       document.getElementById('mobSeatsLabel').textContent =
         selectedSeats.length > 0 ? `${selectedSeats.length} Seat(s): ${seatsText}` : "Select seats to continue";
@@ -1008,8 +1050,8 @@
 
           for (const s of seatIds) {
             const rowPrefix = s.split('-')[0];
-            if (existingBooked.has(s) || existingLocked.has(s) || existingLockedRows.has(rowPrefix)) {
-              throw new Error(`Seat ${s} was just taken or locked!`);
+            if (existingBooked.has(s) || existingLocked.has(s) || existingLockedRows.has(rowPrefix) || s.startsWith("BOX")) {
+              throw new Error(`Seat ${s} is unavailable or locked!`);
             }
           }
 
