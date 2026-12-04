@@ -502,10 +502,18 @@
             isSofa: false,
             alignLeft: false,
             rows: ["A","B","C","D","E","F","G","H","J","K","L","M","N","P"].map(r => {
-              if (r === "B" || r === "G") {
+              if (r === "B") {
                 return {
                   label: r,
-                  left: [null, 1, 2, 3, 4],
+                  left: [1, 2, 3, 4],
+                  center: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                  right: [17, 18, 19, 20, 21]
+                };
+              }
+              if (r === "G") {
+                return {
+                  label: r,
+                  left: [1, 2, 3, 4],
                   center: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
                   right: [17, 18, 19, 20, 21]
                 };
@@ -513,7 +521,7 @@
               if (r === "H") {
                 return {
                   label: r,
-                  left: [null, null, 1, 2, 3],
+                  left: [1, 2, 3],
                   center: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
                   right: [16, 17, 18, 19]
                 };
@@ -955,9 +963,13 @@
       });
     }
 
-    function renderSeatBlock(block, row, sec, isRowLocked, spacerClass) {
+    function renderSeatBlock(block, row, sec, isRowLocked, spacerClass, blockWidthPx = null) {
       const wrap = document.createElement('div');
-      wrap.className = "flex items-center gap-1";
+      wrap.className = "flex items-center justify-start gap-1 shrink-0";
+      if (blockWidthPx) {
+        wrap.style.width = `${blockWidthPx}px`;
+        wrap.style.minWidth = `${blockWidthPx}px`;
+      }
       const prefix = row.seatPrefix || row.label;
 
       block.forEach((num) => {
@@ -1001,19 +1013,12 @@
       if (!wrap || !activeShow) return;
 
       const isLaser = activeShow.screen === 'shafaz';
-      // Grand 4K center (6-17 = 12 seats: 12*26 + 11*4 = 356px)
-      // 4K RGB Laser 7.1 center (6-20 = 15 seats: 15*26 + 14*4 = 446px)
       const screenWidthPx = isLaser ? 446 : 356;
+      const leftColWidthPx = isLaser ? 146 : 146;
 
       wrap.innerHTML = `
         <span class="w-9 shrink-0"></span>
-        <div class="flex items-center gap-1">
-          <span class="seat-spacer"></span>
-          <span class="seat-spacer"></span>
-          <span class="seat-spacer"></span>
-          <span class="seat-spacer"></span>
-          <span class="seat-spacer"></span>
-        </div>
+        <div style="width: ${leftColWidthPx}px; min-width: ${leftColWidthPx}px;" class="shrink-0"></div>
         <span class="w-14 inline-block shrink-0"></span>
 
         <div style="width: ${screenWidthPx}px; min-width: ${screenWidthPx}px;" class="shrink-0 text-center">
@@ -1038,7 +1043,7 @@
         sec.rows.forEach(row => {
           const rowDiv = document.createElement('div');
           const extraWalkwayGap = (activeShow.screen === 'grand_4k' && row.label === 'H') ? ' mb-6' : '';
-          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-center'} gap-2 my-1${extraWalkwayGap}`;
+          rowDiv.className = `flex items-center ${sec.alignLeft ? 'justify-start pl-1' : 'justify-start'} gap-2 my-1${extraWalkwayGap}`;
 
           const spacerClass = sec.isSofa ? 'seat-sofa-spacer' : 'seat-spacer';
           const isRowLocked = lockedRowsSet.has(row.label);
@@ -1048,27 +1053,48 @@
           leftLbl.textContent = row.label;
           rowDiv.appendChild(leftLbl);
 
-          if (row.left.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
-          }
+          const isGrandCircle = activeShow.screen === 'grand_4k' && !sec.isSofa;
+          const leftBlockWidth = isGrandCircle ? 146 : null;
+          const centerBlockWidth = isGrandCircle ? 356 : null;
+          const rightBlockWidth = isGrandCircle ? 176 : null;
 
-          if (row.left.length > 0 && row.center.length > 0) {
+          if (isGrandCircle) {
+            rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass, leftBlockWidth));
+
             const aisle1 = document.createElement('span');
             aisle1.className = "w-14 inline-block shrink-0";
             rowDiv.appendChild(aisle1);
-          }
 
-          if (row.center.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
-          }
+            rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass, centerBlockWidth));
 
-          if (row.stepsGap || (row.center.length > 0 && row.right.length > 0)) {
             const aisle2 = document.createElement('span');
             aisle2.className = "w-14 inline-block shrink-0";
             rowDiv.appendChild(aisle2);
-          }
-          if (row.right.length > 0) {
-            rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
+
+            rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass, rightBlockWidth));
+          } else {
+            if (row.left.length > 0) {
+              rowDiv.appendChild(renderSeatBlock(row.left, row, sec, isRowLocked, spacerClass));
+            }
+
+            if (row.left.length > 0 && row.center.length > 0) {
+              const aisle1 = document.createElement('span');
+              aisle1.className = "w-14 inline-block shrink-0";
+              rowDiv.appendChild(aisle1);
+            }
+
+            if (row.center.length > 0) {
+              rowDiv.appendChild(renderSeatBlock(row.center, row, sec, isRowLocked, spacerClass));
+            }
+
+            if (row.stepsGap || (row.center.length > 0 && row.right.length > 0)) {
+              const aisle2 = document.createElement('span');
+              aisle2.className = "w-14 inline-block shrink-0";
+              rowDiv.appendChild(aisle2);
+            }
+            if (row.right.length > 0) {
+              rowDiv.appendChild(renderSeatBlock(row.right, row, sec, isRowLocked, spacerClass));
+            }
           }
 
           if (!sec.alignLeft) {
